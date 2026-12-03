@@ -39,6 +39,8 @@ type InvoiceGroup = { paymentMethodId: number; paymentMethod: string; periodStar
 type RecentMovement = { key: string; date: string; description: string; categoryName: string | null; amountCents: number; kind: 'expense' | 'receipt'; paymentMethodName: string | null; participantName: string | null; isOwn: boolean; pending: boolean };
 
 const brandColors = ['#3BD936', '#D97B36', '#5036D9', '#4F844D', '#594C43'];
+const refreshAnimationDuration = 850;
+const refreshMinimumDisplayDuration = 900;
 
 const navigation = (navigationBases: DashboardNavigationBases, month: string, view: 'calendar' | 'invoice', categoryId: number | null) => {
     const urls = dashboardNavigationUrls(navigationBases, month, view, categoryId);
@@ -61,6 +63,8 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
     const [localCategoryId, setLocalCategoryId] = useState(charts.selectedCategoryId);
     const [monthRequestPending, setMonthRequestPending] = useState(false);
     const [monthRequestFailed, setMonthRequestFailed] = useState(false);
+    const [refreshPending, setRefreshPending] = useState(false);
+    const [refreshFailed, setRefreshFailed] = useState(false);
     const monthlyNavigationInFlight = useRef(false);
 
     useEffect(() => {
@@ -95,6 +99,34 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
     const handleMonthChange = (event: ChangeEvent<HTMLInputElement>) => {
         requestMonth(event.currentTarget.value);
     };
+    const refreshDashboard = () => {
+        if (refreshPending || monthRequestPending) {
+            return;
+        }
+
+        const refreshStartedAt = performance.now();
+        setRefreshPending(true);
+        setRefreshFailed(false);
+        router.reload({
+            preserveScroll: true,
+            onSuccess: () => setRefreshFailed(false),
+            onHttpException: () => {
+                setRefreshFailed(true);
+
+                return false;
+            },
+            onNetworkError: () => {
+                setRefreshFailed(true);
+
+                return false;
+            },
+            onFinish: () => {
+                const remainingDuration = Math.max(0, refreshMinimumDisplayDuration - (performance.now() - refreshStartedAt));
+
+                window.setTimeout(() => setRefreshPending(false), remainingDuration);
+            },
+        });
+    };
     const overviewTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId);
     const personalTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId, 'personal');
 
@@ -126,12 +158,20 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4F844D]">{tab === 'personal' ? 'Visão pessoal' : view === 'invoice' ? 'Faturas' : 'Seu dinheiro em perspectiva'}</p>
                                 <h1 className="mt-1 font-serif text-4xl font-semibold tracking-tight text-[#263b2b]">{tab === 'personal' ? 'Gastos pessoais' : view === 'invoice' ? 'O que precisa ser pago' : 'Olá!'}</h1>
-                                <p className="mt-1 text-sm text-[#766b5d]">{tab === 'personal' ? 'Acompanhe seus gastos, o salário restante e suas compras.' : view === 'invoice' ? 'Consulte as faturas pelo mês de vencimento.' : `Aqui está o resumo das suas finanças em ${formatMonth(month)}.`}</p>
+                                <p className="mt-1 text-sm text-[#766b5d]">{tab === 'personal' ? 'Acompanhe seus gastos, o salário restante e suas compras pela fatura com vencimento no mês selecionado.' : view === 'invoice' ? 'Consulte as faturas pelo mês de vencimento.' : `Aqui está o resumo das suas finanças em ${formatMonth(month)}.`}</p>
                             </div>
-                            <div className="flex flex-wrap items-center gap-3" aria-busy={monthRequestPending}>
-                                <label htmlFor="dashboard-month" className="sr-only">{view === 'invoice' ? 'Mês de vencimento' : 'Mês'}</label>
-                                <input id="dashboard-month" type="month" name="month" value={month} onChange={handleMonthChange} disabled={monthRequestPending} className="rounded-2xl border border-[#594c43]/15 bg-[#fffdf8] px-3 py-2.5 text-sm text-[#302b24] shadow-sm disabled:cursor-wait disabled:opacity-60" />
+                            <div className="flex flex-wrap items-center gap-3" aria-busy={monthRequestPending || refreshPending}>
+                                <label htmlFor="dashboard-month" className="sr-only">{tab === 'personal' || view === 'invoice' ? 'Mês de vencimento' : 'Mês'}</label>
+                                <input id="dashboard-month" type="month" name="month" value={month} onChange={handleMonthChange} disabled={monthRequestPending || refreshPending} className="rounded-2xl border border-[#594c43]/15 bg-[#fffdf8] px-3 py-2.5 text-sm text-[#302b24] shadow-sm disabled:cursor-wait disabled:opacity-60" />
+                                <button type="button" onClick={refreshDashboard} disabled={refreshPending || monthRequestPending} aria-label={refreshPending ? 'Atualizando visão geral' : 'Atualizar visão geral'} title="Atualizar visão geral" className={`grid h-10 w-10 place-items-center rounded-2xl border text-lg shadow-sm transition disabled:cursor-wait disabled:opacity-60 ${refreshPending ? 'border-red-500 bg-red-500 text-white hover:bg-red-500' : 'border-[#594c43]/15 bg-[#fffdf8] text-[#4F844D] hover:bg-[#e6efdf]'}`}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`h-5 w-5 ${refreshPending ? 'animate-spin' : ''}`} style={{ animationDuration: `${refreshAnimationDuration}ms` }}>
+                                        <path d="M20 11a8.1 8.1 0 0 0-14.9-4M4 4v4h4" />
+                                        <path d="M4 13a8.1 8.1 0 0 0 14.9 4M20 20v-4h-4" />
+                                    </svg>
+                                </button>
                                 {monthRequestPending && <span role="status" aria-live="polite" className="text-xs text-[#766b5d]">Atualizando…</span>}
+                                {refreshPending && <span className="sr-only" role="status" aria-live="polite">Atualizando visão geral</span>}
+                                {refreshFailed && !refreshPending && <span role="alert" className="text-xs text-[#a44e24]">Não foi possível atualizar.</span>}
                                 {monthRequestFailed && !monthRequestPending && <span role="alert" className="flex items-center gap-2 text-xs text-[#a44e24]">Não foi possível atualizar. <button type="button" onClick={() => requestMonth(month)} className="font-semibold underline underline-offset-2">Tentar novamente</button></span>}
                                 <Link href={localNavigationUrls.purchaseCreate} className="rounded-2xl bg-[#3BD936] px-4 py-3 text-sm font-bold text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.19)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_22px_rgba(59,217,54,0.25)]">＋ Nova compra</Link>
                                 <Link href={localNavigationUrls.receipt} className="rounded-2xl border border-[#D97B36]/35 bg-[#fff9f2] px-4 py-3 text-sm font-semibold text-[#96501f] transition hover:bg-[#f8e8d7]">＋ Registrar recebimento</Link>
@@ -147,7 +187,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
 
                         {tab === 'personal' ? <>
                             <section className="mt-6 grid gap-4 md:grid-cols-2">
-                                <SummaryCard label="Meus gastos totais do mês" value={formatMoney(personalSummary.ownConsumptionCents)} note="Consumo próprio atribuído a Eu" accent="emerald" />
+                                <SummaryCard label="Meus gastos totais da fatura" value={formatMoney(personalSummary.ownConsumptionCents)} note="Consumo próprio na fatura com vencimento no mês selecionado" accent="emerald" />
                                 <SalarySummaryCard salaryCents={personalSummary.salaryCents} remainingCents={personalSummary.salaryRemainingCents} salaryUrl={localNavigationUrls.analysisSalary} />
                             </section>
                             <InvoiceCategoryChart selectedMonth={month} rows={charts.invoiceCategoryTotals} />
@@ -354,10 +394,10 @@ function OwnPurchasesSummary({ ownSummary, selectedMonth }: { ownSummary: Props[
 
     return <section className="mt-5 rounded-3xl border border-[#594c43]/10 bg-[#fffdf8] p-6 shadow-[0_12px_30px_rgba(65,48,34,0.05)]">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-            <div><h2 className="font-serif font-semibold text-[#302b24]">Suas compras</h2><p className="mt-1 text-sm text-[#8b8072]">Resumo próprio de {formatMonth(selectedMonth)} · sem cobrança.</p></div>
+            <div><h2 className="font-serif font-semibold text-[#302b24]">Suas compras</h2><p className="mt-1 text-sm text-[#8b8072]">Resumo próprio da fatura com vencimento em {formatMonth(selectedMonth)} · sem cobrança.</p></div>
             {ownSummary && <strong className="text-sm text-[#315b37]">{formatMoney(ownSummary.grossCents)}</strong>}
         </div>
-        {!ownSummary ? <p className="mt-5 rounded-xl border border-dashed border-[#594c43]/20 px-4 py-6 text-center text-sm text-[#8b8072]">Nenhuma compra própria neste mês.</p> : <>
+        {!ownSummary ? <p className="mt-5 rounded-xl border border-dashed border-[#594c43]/20 px-4 py-6 text-center text-sm text-[#8b8072]">Nenhuma compra própria nesta fatura.</p> : <>
             <textarea aria-label="Resumo das suas compras" value={message} onChange={(event) => setMessage(event.target.value)} className="mt-5 min-h-40 w-full resize-y rounded-xl border border-[#594c43]/15 bg-[#f8f4ec] px-3 py-3 text-sm leading-6 text-[#302b24] outline-none focus:border-[#4F844D]/60" />
             <button type="button" onClick={copyMessage} className="mt-3 rounded-xl bg-[#3BD936] px-4 py-2.5 text-sm font-semibold text-[#17351e]">{copied ? 'Copiado' : 'Copiar resumo das minhas compras'}</button>
             {copyError && <p role="alert" className="mt-3 text-sm text-[#96501f]">Não foi possível copiar automaticamente. Selecione e copie o texto manualmente.</p>}
