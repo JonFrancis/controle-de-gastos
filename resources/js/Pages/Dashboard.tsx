@@ -20,7 +20,6 @@ type Props = {
     };
     personalSummary: { ownConsumptionCents: number; salaryCents: number | null; salaryRemainingCents: number | null };
     ownSummary: { id: number; name: string; grossCents: number; message: string } | null;
-    invoiceGroups: InvoiceGroup[];
     recentMovements: RecentMovement[];
     charts: {
         paymentMethodTotals: ChartRow[];
@@ -35,7 +34,6 @@ type Props = {
 type ChartRow = { name: string; amountCents: number };
 type PersonChartItem = { id: number; name: string; amountCents: number; netCents?: number; creditCents?: number; status?: 'chargeable' | 'settled' };
 type PersonChartData = { expenses: PersonChartItem[]; balances: PersonChartItem[] };
-type InvoiceGroup = { paymentMethodId: number; paymentMethod: string; periodStart: string; periodEnd: string; closingDate: string; dueDate: string | null; totalCents: number; purchases: { id: number }[]; detailsUrl: string };
 type RecentMovement = { key: string; date: string; description: string; categoryName: string | null; amountCents: number; kind: 'expense' | 'receipt'; paymentMethodName: string | null; participantName: string | null; isOwn: boolean; pending: boolean };
 
 const brandColors = ['#3BD936', '#D97B36', '#5036D9', '#4F844D', '#594C43'];
@@ -58,7 +56,7 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
     ];
 };
 
-export default function Dashboard({ selectedMonth, view, tab, pendingReview, pendingReviewUrl, summary, personalSummary, ownSummary, charts, personChart, invoiceGroups, recentMovements, flash, navigationBases }: Props) {
+export default function Dashboard({ selectedMonth, view, tab, pendingReview, pendingReviewUrl, summary, personalSummary, ownSummary, charts, personChart, recentMovements, flash, navigationBases }: Props) {
     const [month, setMonth] = useState(selectedMonth);
     const [localCategoryId, setLocalCategoryId] = useState(charts.selectedCategoryId);
     const [monthRequestPending, setMonthRequestPending] = useState(false);
@@ -193,7 +191,6 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                             <InvoiceCategoryChart selectedMonth={month} rows={charts.invoiceCategoryTotals} />
                             <OwnPurchasesSummary ownSummary={ownSummary} selectedMonth={month} />
                         </> : <>
-                            <InvoiceOverview groups={invoiceGroups} selectedMonth={selectedMonth} totalCents={invoiceGroups.reduce((sum, group) => sum + group.totalCents, 0)} invoiceListUrl={localNavigationUrls.purchasesInvoice} />
                             <section className="mt-5 grid gap-5 xl:grid-cols-[1.08fr_0.92fr]">
                                 <PaymentMethodChart rows={charts.paymentMethodTotals} />
                                 <ParticipantChart chart={personChart} balancesUrl={localNavigationUrls.balances} />
@@ -209,19 +206,6 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
             </div>
         </>
     );
-}
-
-function InvoiceOverview({ groups, selectedMonth, totalCents, invoiceListUrl }: { groups: InvoiceGroup[]; selectedMonth: string; totalCents: number; invoiceListUrl: string }) {
-    return <section className="mt-8 rounded-3xl border border-[#594c43]/10 bg-[#fffdf8] p-6 shadow-[0_12px_30px_rgba(65,48,34,0.05)]">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div><p className="text-sm font-medium text-[#4F844D]">Fechamento de {formatMonth(selectedMonth)}</p><h2 className="mt-1 font-serif text-xl font-semibold text-[#302b24]">Total dos lançamentos: {formatMoney(totalCents)}</h2><p className="mt-1 text-sm text-[#8b8072]">{groups.length} grupo(s) de lançamentos, incluindo cartões e despesas do mês.</p></div>
-            <Link href={invoiceListUrl} className="text-sm font-semibold text-[#4F844D]">Ver detalhes →</Link>
-        </div>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {groups.length === 0 && <p className="rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-10 text-center text-sm text-[#8b8072] md:col-span-2">Nenhuma fatura de cartão com vencimento neste mês.</p>}
-            {groups.map((group, index) => <article key={`${group.paymentMethodId}-${group.closingDate}`} className="rounded-2xl border border-[#594c43]/10 bg-[#f8f4ec] p-4"><div className="flex items-start justify-between gap-3"><div><Link href={group.detailsUrl} className="font-semibold text-[#302b24] hover:text-[#4F844D]">{group.paymentMethod}</Link><p className="mt-1 text-xs text-[#8b8072]">Período: {formatDate(group.periodStart)} a {formatDate(group.periodEnd)}</p><p className="mt-1 text-xs text-[#8b8072]">Fecha em {formatDate(group.closingDate)} · vence em {group.dueDate ? formatDate(group.dueDate) : 'fechamento mensal'}</p></div><strong className="text-sm" style={{ color: brandColors[index % brandColors.length] }}>{formatMoney(group.totalCents)}</strong></div><p className="mt-4 text-xs text-[#8b8072]">{group.purchases.length} lançamento(s)</p></article>)}
-        </div>
-    </section>;
 }
 
 function RecentMovements({ rows, purchasesUrl }: { rows: RecentMovement[]; purchasesUrl: string }) {
@@ -295,10 +279,10 @@ function PaymentMethodChart({ rows }: { rows: ChartRow[] }) {
     const chartBackground = rows.length > 0 ? `conic-gradient(${segments.join(', ')})` : '#e9e1d4';
 
     return <section className="rounded-[1.75rem] border border-[#594c43]/10 bg-[#fffdf8] p-5 shadow-[0_12px_30px_rgba(65,48,34,0.05)] sm:p-6">
-        <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2><p className="mt-1 text-sm text-[#8b8072]">Lançamentos válidos do mês</p></div><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f1e8db] text-lg text-[#594c43]">◉</span></div>
+        <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2><p className="mt-1 text-sm text-[#8b8072]">Faturas que vencem no mês e despesas pagas no mês</p></div><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f1e8db] text-lg text-[#594c43]">◉</span></div>
         {rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-8 text-center text-sm text-[#8b8072]">Ainda não há lançamentos válidos neste mês.</p> : <div className="mt-6 grid gap-6 md:grid-cols-[minmax(160px,0.7fr)_minmax(0,1.3fr)] md:items-center">
             <div className="mx-auto grid h-44 w-44 place-items-center rounded-full p-3" style={{ background: chartBackground }} role="img" aria-label={`Distribuição de gastos por forma de pagamento: ${rows.map((row) => `${row.name}, ${formatMoney(row.amountCents)}`).join('; ')}`}>
-                <div className="grid h-full w-full place-items-center rounded-full border border-[#594c43]/10 bg-[#fffdf8] text-center shadow-inner"><div><p className="text-[11px] text-[#8b8072]">Total no mês</p><p className="mt-1 font-serif text-xl font-semibold text-[#302b24]">{formatMoney(total)}</p></div></div>
+                <div className="grid h-full w-full place-items-center rounded-full border border-[#594c43]/10 bg-[#fffdf8] text-center shadow-inner"><div><p className="text-[11px] text-[#8b8072]">Total a pagar</p><p className="mt-1 font-serif text-xl font-semibold text-[#302b24]">{formatMoney(total)}</p></div></div>
             </div>
             <div className="divide-y divide-[#594c43]/10">{rows.map((row, index) => <div key={row.name} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: brandColors[index % brandColors.length] }} />
