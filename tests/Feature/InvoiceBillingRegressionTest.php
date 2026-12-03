@@ -124,7 +124,7 @@ class InvoiceBillingRegressionTest extends TestCase
             ->where('participants.0.receivableItems.0.description', 'Compra depois da troca'));
     }
 
-    public function test_non_invoice_methods_stay_in_calendar_movements_and_out_of_invoice_balances(): void
+    public function test_non_invoice_methods_are_included_in_monthly_billing(): void
     {
         [$self, $maria] = $this->catalogs();
 
@@ -139,8 +139,8 @@ class InvoiceBillingRegressionTest extends TestCase
         }
 
         $this->get('/balances?month=2026-10&view=invoice')->assertInertia(fn (Assert $page) => $page
-            ->where('summary.paidForOthersCents', 0)
-            ->where('participants.0.hasMovement', false));
+            ->where('summary.paidForOthersCents', 4000)
+            ->where('participants.0.hasMovement', true));
 
         $this->get('/analysis?month=2026-10&view=calendar')->assertInertia(fn (Assert $page) => $page
             ->where('summary.totalDisbursedCents', 4000)

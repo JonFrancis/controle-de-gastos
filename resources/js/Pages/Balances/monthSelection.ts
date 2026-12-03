@@ -35,12 +35,12 @@ export function visitBalanceMonth(router: BalanceRouter, balancesBaseUrl: string
 }
 
 export function balanceNavigationUrls(bases: BalanceNavigationBases, month: string, view: BalanceView): BalanceNavigationUrls {
-    const params = new URLSearchParams({ month, view });
+    const params = new URLSearchParams({ month, view: 'invoice' });
 
     return {
         overview: `${bases.overview}?${params.toString()}`,
         receipt: `${bases.receipt}?month=${encodeURIComponent(month)}`,
-        calendar: `${bases.balances}?month=${encodeURIComponent(month)}&view=calendar`,
+        calendar: `${bases.balances}?month=${encodeURIComponent(month)}&view=invoice`,
         invoice: `${bases.balances}?month=${encodeURIComponent(month)}&view=invoice`,
     };
 }

@@ -15,7 +15,7 @@ const bases = {
 test('builds a replaceable Dashboard query with the active view and category', () => {
     assert.equal(
         dashboardMonthUrl(bases.overview, '2026-11', 'calendar', 7),
-        '/dashboard?month=2026-11&view=calendar&category=7',
+        '/dashboard?month=2026-11&view=invoice&category=7',
     );
 });
 
@@ -29,7 +29,7 @@ test('does not add a category to invoice queries', () => {
 test('preserves the selected category when returning to the Dashboard overview', () => {
     assert.equal(
         dashboardNavigationUrls(bases, '2026-11', 'calendar', 7).overview,
-        '/dashboard?month=2026-11&view=calendar&category=7',
+        '/dashboard?month=2026-11&view=invoice&category=7',
     );
 });
 
@@ -38,14 +38,14 @@ test('keeps the local category for the next month after a response without that 
 
     assert.equal(
         dashboardNavigationUrls(bases, '2026-12', 'calendar', locallySelectedCategoryId).overview,
-        '/dashboard?month=2026-12&view=calendar&category=7',
+        '/dashboard?month=2026-12&view=invoice&category=7',
     );
 });
 
 test('includes the active Dashboard view in salary analysis links', () => {
     assert.equal(
         dashboardNavigationUrls(bases, '2026-11', 'calendar').analysisSalary,
-        '/custom-analysis?month=2026-11&view=calendar#salary',
+        '/custom-analysis?month=2026-11&view=invoice#salary',
     );
     assert.equal(
         dashboardNavigationUrls(bases, '2026-11', 'invoice').analysisSalary,
@@ -106,7 +106,7 @@ test('keeps the locally selected month in Dashboard navigation after a failed vi
         analysis: '/custom-analysis?month=2026-11&view=invoice',
         analysisSalary: '/custom-analysis?month=2026-11&view=invoice#salary',
         purchasesInvoice: '/custom-purchases?month=2026-11&view=invoice',
-        purchasesCalendar: '/custom-purchases?month=2026-11&view=calendar',
+        purchasesCalendar: '/custom-purchases?month=2026-11&view=invoice',
         overview: '/dashboard?month=2026-11&view=invoice',
         receipt: '/custom-receipts/create?month=2026-11',
         purchaseCreate: '/custom-purchases/create',

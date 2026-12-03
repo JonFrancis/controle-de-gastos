@@ -21,6 +21,7 @@ class ExportController extends Controller
 
         return Inertia::render('Exports/Index', [
             'mode' => $selection['mode'],
+            'selectedMonth' => $request->validated('month'),
             'startDate' => $selection['start']?->toDateString(),
             'endDate' => $selection['end']?->toDateString(),
             'summary' => $data['summary'],

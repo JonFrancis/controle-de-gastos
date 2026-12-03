@@ -12,6 +12,7 @@ class PurchaseListingService
 {
     public function __construct(
         private readonly InvoiceCycleService $invoiceCycleService,
+        private readonly BillingPeriodService $billingPeriod,
         private readonly PaymentMethodInvoiceSettingService $invoiceSettings,
         private readonly RecurrenceService $recurrenceService,
     ) {}
@@ -31,19 +32,19 @@ class PurchaseListingService
         $purchases = Purchase::query()
             ->active()
             ->with(['payer:id,name', 'participant:id,name', 'paymentMethod:id,name,type,closing_day,color', 'paymentMethod.invoiceSettings:id,payment_method_id,closing_day,due_day,effective_from', 'category:id,name', 'allocations.participant:id,name', 'allocations' => fn ($query) => $query->with('category:id,name')])
-            ->whereBetween('purchased_at', [$periodStart, $periodEnd])
+            ->where(fn ($query) => $query->whereBetween('purchased_at', [$periodStart, $periodEnd])->when($view === 'invoice', fn ($query) => $query->orWhereBetween('due_date', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])))
             ->orderByDesc('purchased_at')
             ->get();
         $installmentOccurrences = InstallmentOccurrence::query()
             ->whereNull('archived_at')
             ->with(['payer:id,name', 'participant:id,name', 'paymentMethod:id,name,type,closing_day,color', 'paymentMethod.invoiceSettings:id,payment_method_id,closing_day,due_day,effective_from', 'category:id,name', 'installment:id,installment_count', 'allocations.participant:id,name', 'allocations.category:id,name'])
-            ->whereBetween('purchased_at', [$periodStart, $periodEnd])
+            ->where(fn ($query) => $query->whereBetween('purchased_at', [$periodStart, $periodEnd])->when($view === 'invoice', fn ($query) => $query->orWhereBetween('due_date', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])))
             ->orderByDesc('purchased_at')
             ->get();
         $recurrenceOccurrences = RecurrenceOccurrence::query()
             ->whereNull('archived_at')
             ->with(['payer:id,name', 'participant:id,name', 'paymentMethod:id,name,type,closing_day,color', 'paymentMethod.invoiceSettings:id,payment_method_id,closing_day,due_day,effective_from', 'category:id,name', 'recurrence:id'])
-            ->whereBetween('purchased_at', [$periodStart, $periodEnd])
+            ->where(fn ($query) => $query->whereBetween('purchased_at', [$periodStart, $periodEnd])->when($view === 'invoice', fn ($query) => $query->orWhereBetween('due_date', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])))
             ->orderByDesc('purchased_at')
             ->get();
         $occurrences = $installmentOccurrences->concat($recurrenceOccurrences)->sortByDesc('purchased_at')->values();
@@ -145,16 +146,17 @@ class PurchaseListingService
 
     private function belongsToInvoice(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, string $selectedMonth): bool
     {
-        $details = $this->invoiceDetails($item);
-
-        return $details !== null
-            && ($details['dueDate'] ?? $details['closingDate'])->format('Y-m') === $selectedMonth;
+        return $this->billingPeriod->date($item->paymentMethod, $item->purchased_at, $item->due_date)?->format('Y-m') === $selectedMonth;
     }
 
     /** @return array<string, mixed> */
     private function invoiceItem(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, ?int $selfId): array
     {
         $details = $this->invoiceDetails($item);
+        if ($details === null) {
+            $date = $this->billingPeriod->date($item->paymentMethod, $item->purchased_at, $item->due_date);
+            $details = ['periodStart' => $date->startOfMonth(), 'periodEnd' => $date->endOfMonth(), 'closingDate' => $date->endOfMonth(), 'dueDate' => null];
+        }
         $data = $item instanceof Purchase ? $this->purchaseData($item, $selfId) : $this->occurrenceData($item, $selfId);
 
         return [

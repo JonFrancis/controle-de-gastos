@@ -536,7 +536,7 @@ class PurchaseIndexTest extends TestCase
             );
     }
 
-    public function test_invoice_view_uses_due_month_for_sofisa_and_excludes_non_credit_purchases(): void
+    public function test_invoice_view_uses_due_month_for_sofisa_and_includes_monthly_pix(): void
     {
         $self = Participant::query()->where('is_default', true)->firstOrFail();
         $card = $this->createCreditCard('Sofisa', 30, 10);
@@ -545,7 +545,7 @@ class PurchaseIndexTest extends TestCase
         $this->createPurchase($self, $pix, 'Compra Pix', '2026-10-15', 9000);
 
         $this->get('/purchases?month=2026-10&view=invoice')
-            ->assertInertia(fn (Assert $page) => $page->has('invoiceGroups', 0)->where('monthTotalCents', 0));
+            ->assertInertia(fn (Assert $page) => $page->has('invoiceGroups', 1)->where('invoiceGroups.0.paymentMethod', 'Pix')->where('monthTotalCents', 9000));
 
         $this->get('/purchases?month=2026-11&view=invoice')
             ->assertInertia(fn (Assert $page) => $page

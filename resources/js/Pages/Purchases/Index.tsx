@@ -96,10 +96,10 @@ export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthT
                         <div>
                             <p className="text-sm font-medium text-emerald-300">Consulta de lançamentos</p>
                             <h1 className="mt-1 text-3xl font-bold tracking-tight">{view === 'invoice' ? 'Faturas' : 'Movimentações'}</h1>
-                            <p className="mt-2 text-sm text-slate-400">{view === 'invoice' ? 'Consulte o que precisa ser pago pelo mês de vencimento.' : 'Consulte lançamentos que não possuem uma fatura, pelo mês-calendário.'}</p>
+                            <p className="mt-2 text-sm text-slate-400">{view === 'invoice' ? 'Cartões pelo vencimento e despesas sem cartão pelo mês da transação.' : 'Consulte lançamentos que não possuem uma fatura, pelo mês-calendário.'}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2" aria-busy={processing}>
-                            <label htmlFor="purchases-month" className="text-sm text-slate-400">{view === 'invoice' ? 'Faturas com vencimento em' : 'Mês-calendário'}</label>
+                            <label htmlFor="purchases-month" className="text-sm text-slate-400">{view === 'invoice' ? 'Fechamento de' : 'Mês-calendário'}</label>
                             <input id="purchases-month" type="month" value={month} onChange={handleMonthChange} disabled={processing} aria-busy={processing} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white disabled:cursor-wait disabled:opacity-60" />
                             {processing && <span role="status" className="text-xs text-slate-400">Carregando...</span>}
                         </div>
@@ -116,7 +116,7 @@ export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthT
                                 <p className="mt-1 text-sm text-slate-400">{view === 'invoice' ? `${invoiceGroups.length} fatura(s)` : `${itemCount} lançamento(s)`} · total de <strong className="text-emerald-300">{formatMoney(monthTotalCents)}</strong></p>
                             </div>
                             <div className="flex rounded-xl border border-white/10 bg-white/5 p-1 text-sm" aria-label="Visão de compras">
-                                <Link href={navigationUrls.calendar} className={`rounded-lg px-3 py-2 ${view === 'calendar' ? 'bg-emerald-400 font-semibold text-slate-950' : 'text-slate-300 hover:text-white'}`}>Movimentações</Link>
+
                                 <Link href={navigationUrls.invoice} className={`rounded-lg px-3 py-2 ${view === 'invoice' ? 'bg-emerald-400 font-semibold text-slate-950' : 'text-slate-300 hover:text-white'}`}>Faturas</Link>
                             </div>
                         </div>
@@ -213,7 +213,7 @@ function InvoiceGroupCards({ groups }: { groups: InvoiceGroup[] }) {
                         <div>
                             <h3 className="font-semibold" style={{ color: colors.foreground }}>{group.paymentMethod}</h3>
                             <p className="mt-1 text-xs" style={{ color: colors.muted }}>Período: {formatDate(group.periodStart)} a {formatDate(group.periodEnd)}</p>
-                            <p className="mt-1 text-xs" style={{ color: colors.muted }}>Fechamento: {formatDate(group.closingDate)} · Vencimento: {group.dueDate ? formatDate(group.dueDate) : 'não configurado'}</p>
+                            <p className="mt-1 text-xs" style={{ color: colors.muted }}>Fechamento: {formatDate(group.closingDate)} · Vencimento: {group.dueDate ? formatDate(group.dueDate) : 'fechamento mensal'}</p>
                         </div>
                         <strong className="text-sm" style={{ color: colors.accent }}>{formatMoney(group.totalCents)}</strong>
                     </div>

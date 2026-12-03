@@ -62,15 +62,15 @@ export default function Balances({ selectedMonth, view, summary, participants, r
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <Link href={navigationUrls.receipt} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950">Registrar recebimento</Link>
-                            <label htmlFor="balances-month" className="sr-only">{view === 'invoice' ? 'Mês de vencimento' : 'Mês-calendário'}</label>
+                            <label htmlFor="balances-month" className="sr-only">{view === 'invoice' ? 'Mês de cobrança' : 'Mês-calendário'}</label>
                             <input id="balances-month" type="month" value={month} disabled={isLoading} onChange={(event) => loadMonth(event.target.value)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60" />
                             {isLoading && <span role="status" className="text-xs text-slate-400">Atualizando…</span>}
                         </div>
                     </header>
                     {loadError && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200"><span>Não foi possível carregar o mês selecionado.</span><button type="button" onClick={() => loadMonth(month)} className="font-semibold text-rose-100 underline underline-offset-2">Tentar novamente</button></div>}
                     <nav className="mt-5 flex flex-wrap gap-2" aria-label="Modo de saldos">
-                        <Link href={navigationUrls.calendar} className={`rounded-xl px-4 py-2 text-sm ${view === 'calendar' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês-calendário</Link>
-                        <Link href={navigationUrls.invoice} className={`rounded-xl px-4 py-2 text-sm ${view === 'invoice' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês de vencimento</Link>
+
+                        <Link href={navigationUrls.invoice} className={`rounded-xl px-4 py-2 text-sm ${view === 'invoice' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês de cobrança</Link>
                     </nav>
                     {flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}
                     <section className="mt-8 grid gap-4 md:grid-cols-3">

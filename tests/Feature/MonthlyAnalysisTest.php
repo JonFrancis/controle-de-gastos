@@ -20,7 +20,7 @@ class MonthlyAnalysisTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_analysis_defaults_to_due_month_faturas_and_excludes_non_credit_movements(): void
+    public function test_analysis_defaults_to_due_month_faturas_and_includes_non_credit_movements(): void
     {
         $self = Participant::query()->where('is_default', true)->firstOrFail();
         $pix = PaymentMethod::create(['name' => 'Pix', 'type' => PaymentMethod::TYPE_PIX]);
@@ -46,9 +46,9 @@ class MonthlyAnalysisTest extends TestCase
         $this->get('/analysis?month=2026-10')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('view', 'invoice')
-                ->where('summary.totalDisbursedCents', 1000)
+                ->where('summary.totalDisbursedCents', 3000)
                 ->where('purchaseReview.0.description', 'Compra na fatura de outubro')
-                ->has('purchaseReview', 1)
+                ->has('purchaseReview', 2)
             );
     }
 

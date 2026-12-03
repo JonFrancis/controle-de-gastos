@@ -15,7 +15,7 @@ class BalanceController extends Controller
         $selectedMonth = $this->validMonth($request->query('month'));
         $until = Carbon::createFromFormat('!Y-m', $selectedMonth)->endOfMonth();
         $month = Carbon::createFromFormat('!Y-m', $selectedMonth);
-        $view = $request->query('view') === 'invoice' ? 'invoice' : 'calendar';
+        $view = $request->query('view') === 'calendar' ? 'calendar' : 'invoice';
 
         return Inertia::render('Balances/Index', [
             'selectedMonth' => $selectedMonth,

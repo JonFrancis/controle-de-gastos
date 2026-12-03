@@ -47,8 +47,8 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
     const overviewUrl = dashboardNavigationUrls(navigationBases, month, 'calendar', categoryId).overview;
 
     return [
-        { label: 'Visão Geral', href: overviewUrl, icon: '⌂', isActive: view === 'calendar' },
-        { label: 'Compras', href: urls.purchasesInvoice, icon: 'R$', isActive: view === 'invoice' },
+        { label: 'Visão Geral', href: overviewUrl, icon: '⌂', isActive: true },
+        { label: 'Compras', href: urls.purchasesInvoice, icon: 'R$', isActive: false },
         { label: 'Parcelamentos', href: '/installments', icon: '∑', isActive: false },
         { label: 'Recorrentes', href: '/recurrences', icon: '↻', isActive: false },
         { label: 'Saldos', href: urls.balances, icon: '±', isActive: false },
@@ -158,7 +158,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4F844D]">{tab === 'personal' ? 'Visão pessoal' : view === 'invoice' ? 'Faturas' : 'Seu dinheiro em perspectiva'}</p>
                                 <h1 className="mt-1 font-serif text-4xl font-semibold tracking-tight text-[#263b2b]">{tab === 'personal' ? 'Gastos pessoais' : view === 'invoice' ? 'O que precisa ser pago' : 'Olá!'}</h1>
-                                <p className="mt-1 text-sm text-[#766b5d]">{tab === 'personal' ? 'Acompanhe seus gastos, o salário restante e suas compras pela fatura com vencimento no mês selecionado.' : view === 'invoice' ? 'Consulte as faturas pelo mês de vencimento.' : `Aqui está o resumo das suas finanças em ${formatMonth(month)}.`}</p>
+                                <p className="mt-1 text-sm text-[#766b5d]">{tab === 'personal' ? 'Acompanhe seus gastos, o salário restante e suas compras pela fatura com vencimento no mês selecionado.' : view === 'invoice' ? 'Cartões pelo vencimento; débito, Pix e dinheiro pelo mês da transação.' : `Aqui está o resumo das suas finanças em ${formatMonth(month)}.`}</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-3" aria-busy={monthRequestPending || refreshPending}>
                                 <label htmlFor="dashboard-month" className="sr-only">{tab === 'personal' || view === 'invoice' ? 'Mês de vencimento' : 'Mês'}</label>
@@ -187,12 +187,13 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
 
                         {tab === 'personal' ? <>
                             <section className="mt-6 grid gap-4 md:grid-cols-2">
-                                <SummaryCard label="Meus gastos totais da fatura" value={formatMoney(personalSummary.ownConsumptionCents)} note="Consumo próprio na fatura com vencimento no mês selecionado" accent="emerald" />
+                                <SummaryCard label="Minha parte no mês" value={formatMoney(personalSummary.ownConsumptionCents)} note="Sua parte nos lançamentos do mês de cobrança" accent="emerald" />
                                 <SalarySummaryCard salaryCents={personalSummary.salaryCents} remainingCents={personalSummary.salaryRemainingCents} salaryUrl={localNavigationUrls.analysisSalary} />
                             </section>
                             <InvoiceCategoryChart selectedMonth={month} rows={charts.invoiceCategoryTotals} />
                             <OwnPurchasesSummary ownSummary={ownSummary} selectedMonth={month} />
-                        </> : view === 'invoice' ? <InvoiceOverview groups={invoiceGroups} selectedMonth={selectedMonth} totalCents={summary.totalDisbursedCents} invoiceListUrl={localNavigationUrls.purchasesInvoice} /> : <>
+                        </> : <>
+                            <InvoiceOverview groups={invoiceGroups} selectedMonth={selectedMonth} totalCents={invoiceGroups.reduce((sum, group) => sum + group.totalCents, 0)} invoiceListUrl={localNavigationUrls.purchasesInvoice} />
                             <section className="mt-5 grid gap-5 xl:grid-cols-[1.08fr_0.92fr]">
                                 <PaymentMethodChart rows={charts.paymentMethodTotals} />
                                 <ParticipantChart chart={personChart} balancesUrl={localNavigationUrls.balances} />
@@ -213,12 +214,12 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
 function InvoiceOverview({ groups, selectedMonth, totalCents, invoiceListUrl }: { groups: InvoiceGroup[]; selectedMonth: string; totalCents: number; invoiceListUrl: string }) {
     return <section className="mt-8 rounded-3xl border border-[#594c43]/10 bg-[#fffdf8] p-6 shadow-[0_12px_30px_rgba(65,48,34,0.05)]">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div><p className="text-sm font-medium text-[#4F844D]">Faturas com vencimento em {formatMonth(selectedMonth)}</p><h2 className="mt-1 font-serif text-xl font-semibold text-[#302b24]">Total a pagar: {formatMoney(totalCents)}</h2><p className="mt-1 text-sm text-[#8b8072]">{groups.length} fatura(s) de cartão, separadas por cartão e ciclo.</p></div>
+            <div><p className="text-sm font-medium text-[#4F844D]">Fechamento de {formatMonth(selectedMonth)}</p><h2 className="mt-1 font-serif text-xl font-semibold text-[#302b24]">Total dos lançamentos: {formatMoney(totalCents)}</h2><p className="mt-1 text-sm text-[#8b8072]">{groups.length} grupo(s) de lançamentos, incluindo cartões e despesas do mês.</p></div>
             <Link href={invoiceListUrl} className="text-sm font-semibold text-[#4F844D]">Ver detalhes →</Link>
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
             {groups.length === 0 && <p className="rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-10 text-center text-sm text-[#8b8072] md:col-span-2">Nenhuma fatura de cartão com vencimento neste mês.</p>}
-            {groups.map((group, index) => <article key={`${group.paymentMethodId}-${group.closingDate}`} className="rounded-2xl border border-[#594c43]/10 bg-[#f8f4ec] p-4"><div className="flex items-start justify-between gap-3"><div><Link href={group.detailsUrl} className="font-semibold text-[#302b24] hover:text-[#4F844D]">{group.paymentMethod}</Link><p className="mt-1 text-xs text-[#8b8072]">Período: {formatDate(group.periodStart)} a {formatDate(group.periodEnd)}</p><p className="mt-1 text-xs text-[#8b8072]">Fecha em {formatDate(group.closingDate)} · vence em {group.dueDate ? formatDate(group.dueDate) : 'não configurado'}</p></div><strong className="text-sm" style={{ color: brandColors[index % brandColors.length] }}>{formatMoney(group.totalCents)}</strong></div><p className="mt-4 text-xs text-[#8b8072]">{group.purchases.length} lançamento(s)</p></article>)}
+            {groups.map((group, index) => <article key={`${group.paymentMethodId}-${group.closingDate}`} className="rounded-2xl border border-[#594c43]/10 bg-[#f8f4ec] p-4"><div className="flex items-start justify-between gap-3"><div><Link href={group.detailsUrl} className="font-semibold text-[#302b24] hover:text-[#4F844D]">{group.paymentMethod}</Link><p className="mt-1 text-xs text-[#8b8072]">Período: {formatDate(group.periodStart)} a {formatDate(group.periodEnd)}</p><p className="mt-1 text-xs text-[#8b8072]">Fecha em {formatDate(group.closingDate)} · vence em {group.dueDate ? formatDate(group.dueDate) : 'fechamento mensal'}</p></div><strong className="text-sm" style={{ color: brandColors[index % brandColors.length] }}>{formatMoney(group.totalCents)}</strong></div><p className="mt-4 text-xs text-[#8b8072]">{group.purchases.length} lançamento(s)</p></article>)}
         </div>
     </section>;
 }

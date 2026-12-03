@@ -72,6 +72,7 @@ class BalanceService
 {
     public function __construct(
         private readonly PaymentMethodInvoiceSettingService $invoiceSettings,
+        private readonly BillingPeriodService $billingPeriod,
         private readonly RecurrenceService $recurrenceService,
     ) {}
 
@@ -182,10 +183,12 @@ class BalanceService
     }
 
     /** @param list<array{source_type: string, source_id: int, amount_cents: int}> $applications */
-    public function replaceManualApplications(Receipt $receipt, array $applications, bool $billingOnly = true): void
+    public function replaceManualApplications(Receipt $receipt, array $applications, bool $billingOnly = true, ?CarbonInterface $billingMonth = null): void
     {
-        $debts = ($billingOnly ? $this->billableDebtItems() : $this->debtItems())->keyBy('key');
+        $debts = ($billingOnly ? ($billingMonth === null ? $this->billableDebtItems() : $this->debtItemsForBillingMonth($billingMonth)) : $this->debtItems())->keyBy('key');
         $activeApplications = $receipt->applications()->get();
+        $existingKeys = $activeApplications->map(fn (ReceiptApplication $application): string => $application->source_type.':'.$application->source_id);
+        $debts = $debts->union($this->billableDebtItems()->filter(fn (array $debt): bool => $existingKeys->contains($debt['key']))->keyBy('key'));
         $total = 0;
         $keys = [];
 
@@ -526,14 +529,7 @@ class BalanceService
 
     private function belongsToInvoice(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, string $selectedMonth): bool
     {
-        if ($item->paymentMethod?->type === PaymentMethod::TYPE_LOAN) {
-            return $item->due_date?->format('Y-m') === $selectedMonth;
-        }
-
-        $details = $this->invoiceSettings->detailsFor($item->paymentMethod, $item->purchased_at);
-
-        return $details !== null
-            && ($details['dueDate'] ?? $details['closingDate'])->format('Y-m') === $selectedMonth;
+        return $this->billingPeriod->date($item->paymentMethod, $item->purchased_at, $item->due_date)?->format('Y-m') === $selectedMonth;
     }
 
     /** @return Collection<string, int> */
@@ -623,7 +619,7 @@ class BalanceService
 
     private function isBillableDebt(array $row): bool
     {
-        return in_array($row['payment_method_type'], [PaymentMethod::TYPE_CREDIT, PaymentMethod::TYPE_LOAN], true);
+        return $row['payment_method_type'] !== null;
     }
 
     private function dueDate(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item): ?CarbonInterface
