@@ -25,7 +25,9 @@ class DashboardController extends Controller
         $recurrenceService->ensureOccurrencesForRange($month->copy()->startOfMonth(), $month->copy()->endOfMonth());
         $movementCategoryId = $request->integer('category') ?: null;
         $budgetAnalysis = $monthlyAnalysisService->analyze($selectedMonth, $view, $movementCategoryId);
-        $personalAnalysis = $monthlyAnalysisService->analyze($selectedMonth, 'invoice');
+        $personalAnalysis = $tab === 'personal' && $view !== 'invoice'
+            ? $monthlyAnalysisService->analyze($selectedMonth, 'invoice')
+            : $budgetAnalysis;
         $budgetSummary = $budgetAnalysis['summary'];
         $totalReceiptsCents = (int) Receipt::query()
             ->whereNull('archived_at')
@@ -119,7 +121,9 @@ class DashboardController extends Controller
                 'movement' => $budgetAnalysis['weeklyMovement'],
                 'categories' => $budgetAnalysis['movementCategories'],
                 'selectedCategoryId' => $budgetAnalysis['selectedMovementCategoryId'],
-                'invoiceCategoryTotals' => $monthlyAnalysisService->invoiceCategoryTotals($selectedMonth),
+                'invoiceCategoryTotals' => $tab === 'personal'
+                    ? $monthlyAnalysisService->invoiceCategoryTotals($selectedMonth)
+                    : [],
             ],
             'pendingReview' => $pendingReview,
             'pendingReviewUrl' => $pendingReview > 0 ? route('imports.queue', [], false) : null,
