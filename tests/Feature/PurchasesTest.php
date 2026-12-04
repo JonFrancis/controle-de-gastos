@@ -5,9 +5,13 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\CardInvoicePayment;
 use App\Models\Category;
+use App\Models\Installment;
+use App\Models\InstallmentAllocation;
 use App\Models\Participant;
 use App\Models\PaymentMethod;
 use App\Models\Purchase;
+use App\Models\Receipt;
+use App\Models\ReceiptApplication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -195,6 +199,209 @@ class PurchasesTest extends TestCase
             ->where('invoiceGroups.0.isPaid', null)
             ->where('invoiceGroups.1.isPaid', null)
             ->where('invoiceGroups.2.isPaid', null));
+    }
+
+    public function test_invoice_page_shows_due_alerts_for_unpaid_invoices_at_the_five_day_boundary(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-12-15 23:59:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $loanCategory = Category::create(['name' => 'Empréstimo']);
+        $cards = [];
+
+        foreach ([14, 15, 16, 19, 20, 22] as $dueDay) {
+            $card = PaymentMethod::create([
+                'name' => "Cartão dia {$dueDay}",
+                'type' => PaymentMethod::TYPE_CREDIT,
+                'closing_day' => 10,
+            ]);
+            $card->invoiceSettings()->firstOrFail()->update(['effective_from' => '2026-01-01', 'due_day' => $dueDay]);
+            Purchase::create([
+                'purchased_at' => '2026-11-11',
+                'description' => "Compra com vencimento dia {$dueDay}",
+                'amount_cents' => 1000 + $dueDay,
+                'payer_id' => $payer->id,
+                'payment_method_id' => $card->id,
+                'category_id' => $dueDay === 14 ? $loanCategory->id : null,
+            ]);
+            $cards[$dueDay] = $card;
+
+            if ($dueDay === 22) {
+                CardInvoicePayment::create([
+                    'payment_method_id' => $card->id,
+                    'closing_date' => '2026-12-10',
+                    'paid_at' => now(),
+                ]);
+            }
+        }
+
+        foreach ([PaymentMethod::TYPE_DEBIT, PaymentMethod::TYPE_PIX, PaymentMethod::TYPE_CASH] as $type) {
+            $method = PaymentMethod::create(['name' => ucfirst($type), 'type' => $type]);
+            Purchase::create([
+                'purchased_at' => '2026-12-05',
+                'description' => ucfirst($type),
+                'amount_cents' => 500,
+                'payer_id' => $payer->id,
+                'payment_method_id' => $method->id,
+            ]);
+        }
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page
+            ->has('dueAlerts', 5)
+            ->where('dueAlerts.0.type', 'card_invoice')
+            ->where('dueAlerts.0.paymentMethod', 'Cartão dia 14')
+            ->where('dueAlerts.0.dueDate', '2026-12-14')
+            ->where('dueAlerts.0.closingDate', '2026-12-10')
+            ->where('dueAlerts.0.daysUntilDue', -1)
+            ->where('dueAlerts.0.severity', 'urgent')
+            ->where('dueAlerts.1.dueDate', '2026-12-15')
+            ->where('dueAlerts.1.daysUntilDue', 0)
+            ->where('dueAlerts.1.severity', 'urgent')
+            ->where('dueAlerts.2.dueDate', '2026-12-16')
+            ->where('dueAlerts.2.daysUntilDue', 1)
+            ->where('dueAlerts.2.severity', 'urgent')
+            ->where('dueAlerts.3.dueDate', '2026-12-19')
+            ->where('dueAlerts.3.daysUntilDue', 4)
+            ->where('dueAlerts.3.severity', 'urgent')
+            ->where('dueAlerts.4.dueDate', '2026-12-20')
+            ->where('dueAlerts.4.daysUntilDue', 5)
+            ->where('dueAlerts.4.severity', 'upcoming'));
+
+        $this->get("/purchases?month=2026-12&payment_method_id={$cards[19]->id}&closing_date=2026-12-10")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dueAlerts', 1)
+                ->where('dueAlerts.0.paymentMethodId', $cards[19]->id)
+                ->where('dueAlerts.0.closingDate', '2026-12-10'));
+
+        $this->get('/purchases?month=2027-01')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 0));
+        $this->get('/purchases?month=2026-12&view=calendar')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 0));
+    }
+
+    public function test_due_alerts_only_include_obligations_in_the_selected_payment_method_context(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-12-15 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $card = PaymentMethod::create(['name' => 'Cartão específico', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $card->invoiceSettings()->firstOrFail()->update(['effective_from' => '2026-01-01', 'due_day' => 20]);
+        Purchase::create([
+            'purchased_at' => '2026-11-11',
+            'description' => 'Compra do cartão',
+            'amount_cents' => 10000,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $card->id,
+        ]);
+        $loan = PaymentMethod::create(['name' => 'Empréstimo selecionado', 'type' => PaymentMethod::TYPE_LOAN]);
+        $installment = Installment::create([
+            'start_date' => '2026-12-01',
+            'due_date' => '2026-12-18',
+            'description' => 'Parcela de outro contexto',
+            'total_cents' => 8000,
+            'installment_count' => 1,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $occurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-12-01',
+            'due_date' => '2026-12-18',
+            'description' => $installment->description,
+            'amount_cents' => 8000,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $loan->id,
+        ]);
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 2));
+        $this->get("/purchases?month=2026-12&payment_method_id={$card->id}&closing_date=2026-12-10")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dueAlerts', 1)
+                ->where('dueAlerts.0.type', 'card_invoice')
+                ->where('dueAlerts.0.paymentMethodId', $card->id));
+        $this->get("/purchases?month=2026-12&payment_method_id={$loan->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dueAlerts', 1)
+                ->where('dueAlerts.0.type', 'loan_installment')
+                ->where('dueAlerts.0.occurrenceId', $occurrence->id));
+    }
+
+    public function test_loan_due_alerts_respect_the_selected_month_and_ignore_participant_receipts(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-12-15 23:59:00');
+        $self = Participant::query()->where('is_default', true)->firstOrFail();
+        $participant = Participant::create(['name' => 'Pessoa devedora']);
+        $loan = PaymentMethod::create(['name' => 'Empréstimo direto', 'type' => PaymentMethod::TYPE_LOAN]);
+        $installment = Installment::create([
+            'start_date' => '2026-12-01',
+            'due_date' => '2026-12-15',
+            'description' => 'Empréstimo da reforma',
+            'total_cents' => 20000,
+            'installment_count' => 2,
+            'payer_id' => $self->id,
+            'participant_id' => $participant->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $firstOccurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-12-01',
+            'due_date' => '2026-12-15',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payer_id' => $self->id,
+            'participant_id' => $participant->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $secondOccurrence = $installment->occurrences()->create([
+            'installment_number' => 2,
+            'purchased_at' => '2026-12-01',
+            'due_date' => '2027-01-15',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payer_id' => $self->id,
+            'participant_id' => $participant->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $allocation = InstallmentAllocation::factory()
+            ->forOccurrence($firstOccurrence)
+            ->forParticipant($participant)
+            ->create(['amount_cents' => 10000]);
+        $receipt = Receipt::create([
+            'participant_id' => $participant->id,
+            'received_at' => '2026-12-14',
+            'amount_cents' => 10000,
+        ]);
+        ReceiptApplication::create([
+            'receipt_id' => $receipt->id,
+            'source_type' => 'installment_allocation',
+            'source_id' => $allocation->id,
+            'amount_cents' => 10000,
+            'source' => 'manual',
+        ]);
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page
+            ->has('dueAlerts', 1)
+            ->where('dueAlerts.0.type', 'loan_installment')
+            ->where('dueAlerts.0.occurrenceId', $firstOccurrence->id)
+            ->where('dueAlerts.0.paymentMethod', 'Empréstimo direto')
+            ->where('dueAlerts.0.description', 'Empréstimo da reforma')
+            ->where('dueAlerts.0.installmentNumber', 1)
+            ->where('dueAlerts.0.installmentCount', 2)
+            ->where('dueAlerts.0.dueDate', '2026-12-15')
+            ->where('dueAlerts.0.daysUntilDue', 0)
+            ->where('dueAlerts.0.severity', 'urgent'));
+        $this->get("/installments?occurrence={$firstOccurrence->id}")->assertInertia(fn (Assert $page) => $page->where('focusOccurrenceId', $firstOccurrence->id));
+        $this->get('/purchases?month=2027-01')->assertInertia(fn (Assert $page) => $page
+            ->has('dueAlerts', 1)
+            ->where('dueAlerts.0.occurrenceId', $secondOccurrence->id)
+            ->where('dueAlerts.0.dueDate', '2027-01-15'));
+
+        $this->patch("/installment-occurrences/{$firstOccurrence->id}/bank-payment", ['paid' => true])->assertRedirect('/installments');
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 0));
+        $this->assertDatabaseHas('receipt_applications', [
+            'receipt_id' => $receipt->id,
+            'source_id' => $allocation->id,
+            'superseded_at' => null,
+        ]);
     }
 
     public function test_card_invoice_payment_rejects_a_month_that_is_not_a_real_calendar_month(): void
