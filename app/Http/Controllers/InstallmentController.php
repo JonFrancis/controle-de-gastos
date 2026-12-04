@@ -50,12 +50,14 @@ class InstallmentController extends Controller
                         ? $allocations->map(fn ($allocation): string => $allocation->participant?->name ?? 'Eu')->unique()->join(', ')
                         : $installment->participant?->name,
                     'paymentMethod' => $installment->paymentMethod?->name,
+                    'paymentMethodType' => $installment->paymentMethod?->type,
                     'category' => $allocations->isNotEmpty() ? $selfAllocation?->category?->name : $installment->category?->name,
                     'archivedAt' => $installment->archived_at?->toIso8601String(),
                     'occurrences' => $installment->occurrences->map(fn ($occurrence): array => [
                         'id' => $occurrence->id,
                         'number' => $occurrence->installment_number,
                         'purchasedAt' => $occurrence->purchased_at->toDateString(),
+                        'dueDate' => $occurrence->due_date?->toDateString(),
                         'amountCents' => $occurrence->amount_cents,
                         'isAdjusted' => $occurrence->is_adjusted,
                         'archivedAt' => $occurrence->archived_at?->toIso8601String(),

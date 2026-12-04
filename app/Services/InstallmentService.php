@@ -29,7 +29,7 @@ class InstallmentService
         $participantId = $data['participant_id'] ?? null;
         $categoryId = $participantId === null || (int) $participantId === (int) $selfId ? ($data['category_id'] ?? null) : null;
         $paymentMethod = PaymentMethod::query()->find($data['payment_method_id']);
-        $loanDueDate = $paymentMethod?->type === PaymentMethod::TYPE_LOAN ? CarbonImmutable::parse($data['due_date']) : null;
+        $loanDueDate = $paymentMethod?->type === PaymentMethod::TYPE_LOAN ? CarbonImmutable::parse(! empty($data['due_date']) ? $data['due_date'] : $data['start_date']) : null;
 
         return DB::transaction(function () use ($data, $totalCents, $count, $participantId, $categoryId, $loanDueDate): Installment {
             $installment = Installment::create([
