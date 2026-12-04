@@ -76,6 +76,7 @@ class PurchaseListingService
                 return [
                     'paymentMethod' => $first['paymentMethod'],
                     'paymentMethodId' => $first['paymentMethodId'],
+                    'paymentMethodType' => $first['paymentMethodType'],
                     'color' => $first['color'],
                     'periodStart' => $first['periodStart'],
                     'periodEnd' => $first['periodEnd'],
@@ -162,6 +163,7 @@ class PurchaseListingService
         return [
             'paymentMethodId' => $item->payment_method_id,
             'paymentMethod' => $item->paymentMethod->name,
+            'paymentMethodType' => $item->paymentMethod->type,
             'color' => $item->paymentMethod->color,
             'periodStart' => $details['periodStart']->toDateString(),
             'periodEnd' => $details['periodEnd']->toDateString(),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePurchaseRequest;
 use App\Http\Requests\UpdatePurchaseRequest;
 use App\Models\AuditLog;
+use App\Models\CardInvoicePayment;
 use App\Models\Category;
 use App\Models\Participant;
 use App\Models\PaymentMethod;
@@ -53,6 +54,18 @@ class PurchaseController extends Controller
         $purchases = $purchaseListing['purchases'];
         $occurrences = $purchaseListing['occurrences'];
         $invoiceGroups = $purchaseListing['invoiceGroups'];
+        $creditInvoiceGroups = $invoiceGroups->filter(fn (array $group): bool => $group['paymentMethodType'] === PaymentMethod::TYPE_CREDIT);
+        $paymentStatuses = CardInvoicePayment::query()
+            ->whereIn('payment_method_id', $creditInvoiceGroups->pluck('paymentMethodId')->unique())
+            ->get(['payment_method_id', 'closing_date', 'paid_at'])
+            ->filter(fn (CardInvoicePayment $payment): bool => $creditInvoiceGroups->contains(fn (array $group): bool => $group['paymentMethodId'] === $payment->payment_method_id && $group['closingDate'] === $payment->closing_date->toDateString()))
+            ->keyBy(fn (CardInvoicePayment $payment): string => $payment->payment_method_id.'-'.$payment->closing_date->toDateString());
+        $invoiceGroups = $invoiceGroups->map(fn (array $group): array => [
+            ...$group,
+            'isPaid' => $group['paymentMethodType'] === PaymentMethod::TYPE_CREDIT
+                ? $paymentStatuses->get($group['paymentMethodId'].'-'.$group['closingDate'])?->paid_at !== null
+                : null,
+        ]);
 
         return Inertia::render('Purchases/Index', [
             'monthLabel' => $view === 'invoice'

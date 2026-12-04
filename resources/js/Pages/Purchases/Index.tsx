@@ -24,12 +24,14 @@ type ExpenseItem = {
 type InvoiceGroup = {
     paymentMethodId: number;
     paymentMethod: string;
+    paymentMethodType: string;
     color: string;
     periodStart: string;
     periodEnd: string;
     closingDate: string;
     dueDate: string | null;
     totalCents: number;
+    isPaid: boolean | null;
     purchases: ExpenseItem[];
 };
 
@@ -145,7 +147,7 @@ function InvoiceGroups({ groups, month, invoiceContext, navigationBases }: { gro
         return (
             <div className="mt-5">
                 <Link href={purchaseNavigationUrl(navigationBases.purchases, month, 'invoice')} className="text-sm font-semibold text-emerald-300">← Todos os cartões</Link>
-                <div className="mt-4 space-y-5"><InvoiceGroupCards groups={groups} /></div>
+                <div className="mt-4 space-y-5"><InvoiceGroupCards groups={groups} month={month} /></div>
             </div>
         );
     }
@@ -202,7 +204,7 @@ function mixColors(color: string, otherColor: string, colorWeight: number): stri
     return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-function InvoiceGroupCards({ groups }: { groups: InvoiceGroup[] }) {
+function InvoiceGroupCards({ groups, month }: { groups: InvoiceGroup[]; month: string }) {
     return <>
             {groups.length === 0 && <EmptyState text="Nenhuma compra encontrada para este cartão." />}
             {groups.map((group) => {
@@ -217,6 +219,19 @@ function InvoiceGroupCards({ groups }: { groups: InvoiceGroup[] }) {
                         </div>
                         <strong className="text-sm" style={{ color: colors.accent }}>{formatMoney(group.totalCents)}</strong>
                     </div>
+                    {group.paymentMethodType === 'credit' && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-3">
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${group.isPaid ? 'bg-emerald-300/10 text-emerald-200' : 'bg-amber-300/10 text-amber-200'}`}>
+                            {group.isPaid ? 'Fatura paga integralmente' : 'Fatura não paga'}
+                        </span>
+                        <Form action={`/card-invoices/${month}/payment-methods/${group.paymentMethodId}/cycles/${group.closingDate}`} method="patch">
+                            {({ processing }) => <>
+                                <input type="hidden" name="paid" value={group.isPaid ? '0' : '1'} />
+                                <button type="submit" disabled={processing} className="rounded-lg border border-emerald-300/25 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-300/10 disabled:cursor-wait disabled:opacity-50">
+                                    {group.isPaid ? 'Desfazer marcação' : 'Marcar fatura como paga'}
+                                </button>
+                            </>}
+                        </Form>
+                    </div>}
                     <div className="mt-3 space-y-3">{group.purchases.map((purchase) => <PurchaseRow key={`${purchase.origin}-${purchase.id}`} purchase={purchase} variant="invoice" accentColor={group.color} />)}</div>
                 </article>;
             })}

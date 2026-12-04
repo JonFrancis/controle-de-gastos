@@ -58,6 +58,7 @@ class InstallmentController extends Controller
                         'number' => $occurrence->installment_number,
                         'purchasedAt' => $occurrence->purchased_at->toDateString(),
                         'dueDate' => $occurrence->due_date?->toDateString(),
+                        'paidToBankAt' => $occurrence->paid_to_bank_at?->toIso8601String(),
                         'amountCents' => $occurrence->amount_cents,
                         'isAdjusted' => $occurrence->is_adjusted,
                         'archivedAt' => $occurrence->archived_at?->toIso8601String(),
