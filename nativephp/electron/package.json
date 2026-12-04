@@ -61,7 +61,7 @@
         "yauzl": "^3.3.2"
     },
     "devDependencies": {
-        "@babel/plugin-proposal-decorators": "^7.29.7",
+        "@babel/plugin-proposal-decorators": "^8.0.2",
         "@babel/plugin-proposal-export-namespace-from": "^7.18.9",
         "@babel/plugin-proposal-function-sent": "^8.0.1",
         "@babel/plugin-proposal-numeric-separator": "^7.18.6",
