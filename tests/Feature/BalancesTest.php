@@ -155,7 +155,7 @@ class BalancesTest extends TestCase
 
         $this->get('/balances?month=2026-10')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('view', 'calendar')
+                ->where('view', 'invoice')
                 ->where('summary.paidForOthersCents', 8000)
                 ->where('participants.0.receivableCents', 8000));
     }
@@ -206,7 +206,7 @@ class BalancesTest extends TestCase
                 ->where('summary.owedToOthersCents', 3000));
     }
 
-    public function test_balances_classify_card_purchases_by_invoice_due_month_and_exclude_non_invoice_methods(): void
+    public function test_balances_classify_card_purchases_by_invoice_due_month_and_include_cash_methods(): void
     {
         [$self, $maria] = $this->catalogs();
         $card = PaymentMethod::query()->where('type', PaymentMethod::TYPE_CREDIT)->firstOrFail();
@@ -217,9 +217,9 @@ class BalancesTest extends TestCase
 
         $this->get('/balances?month=2026-10&view=invoice')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('summary.paidForOthersCents', 5000)
-                ->where('participants.0.receivableCents', 5000)
-                ->has('participants.0.receivableItems', 1)
+                ->where('summary.paidForOthersCents', 14000)
+                ->where('participants.0.receivableCents', 14000)
+                ->has('participants.0.receivableItems', 2)
                 ->where('participants.0.receivableItems.0.description', 'Compra 2026-09-06')
             );
 
@@ -479,7 +479,7 @@ class BalancesTest extends TestCase
             );
     }
 
-    public function test_receipt_application_edit_excludes_non_billable_items_even_when_they_are_already_applied(): void
+    public function test_receipt_application_edit_includes_cash_items_even_when_they_are_already_applied(): void
     {
         [$self, $maria] = $this->catalogs();
         $allocations = collect([PaymentMethod::TYPE_PIX, PaymentMethod::TYPE_DEBIT, PaymentMethod::TYPE_CASH, PaymentMethod::TYPE_OTHER])->map(function (string $type, int $index) use ($self, $maria): PurchaseAllocation {
@@ -498,17 +498,17 @@ class BalancesTest extends TestCase
         ]));
 
         $this->get("/receipts/{$receipt->id}/edit?month=2026-10&view=invoice")
-            ->assertInertia(fn (Assert $page) => $page->has('debts', 0));
+            ->assertInertia(fn (Assert $page) => $page->has('debts', 4));
 
         $this->get('/balances?month=2026-10&view=invoice')->assertInertia(fn (Assert $page) => $page
             ->where('participants.0.receivableCents', 0)
-            ->has('participants.0.receivableItems', 0)
+            ->has('participants.0.receivableItems', 4)
             ->where('participants.0.creditCents', 0)
             ->where('receipts.0.appliedCents', 4000)
             ->where('receipts.0.creditCents', 0));
     }
 
-    public function test_receipt_reconciliation_handles_non_billable_items_but_invoice_adjustments_reject_them(): void
+    public function test_cash_receipt_applications_can_be_adjusted_in_the_monthly_billing(): void
     {
         [$self, $maria] = $this->catalogs();
         $allocations = collect([PaymentMethod::TYPE_PIX, PaymentMethod::TYPE_DEBIT, PaymentMethod::TYPE_CASH, PaymentMethod::TYPE_OTHER])->map(function (string $type, int $index) use ($self, $maria): PurchaseAllocation {
@@ -529,16 +529,16 @@ class BalancesTest extends TestCase
                 'source_id' => $allocations->first()->id,
                 'amount' => '10,00',
             ]],
-        ])->assertRedirect("/receipts/{$receipt->id}/edit?month=2026-10&view=invoice")->assertSessionHasErrors('applications');
+        ])->assertRedirect('/balances?month=2026-10&view=invoice')->assertSessionHasNoErrors();
 
         $this->get('/balances?month=2026-10&view=invoice')->assertInertia(fn (Assert $page) => $page
-            ->where('participants.0.receivableCents', 0)
-            ->where('participants.0.creditCents', 0)
-            ->where('receipts.0.appliedCents', 4000)
-            ->where('receipts.0.creditCents', 0));
+            ->where('participants.0.receivableCents', 3000)
+            ->where('participants.0.creditCents', 3000)
+            ->where('receipts.0.appliedCents', 1000)
+            ->where('receipts.0.creditCents', 3000));
     }
 
-    public function test_non_billable_receipt_application_is_hidden_from_billing_and_survives_billing_adjustment(): void
+    public function test_previous_month_pix_application_can_be_kept_when_adjusting_a_card_invoice(): void
     {
         [$self, $maria] = $this->catalogs();
         $pix = PaymentMethod::create(['name' => 'Pix geral', 'type' => PaymentMethod::TYPE_PIX]);
@@ -566,6 +566,10 @@ class BalancesTest extends TestCase
         $this->put("/receipts/{$receipt->id}/applications?month=2026-10&view=invoice", [
             'applications' => [[
                 'source_type' => 'purchase_allocation',
+                'source_id' => $generalAllocation->id,
+                'amount' => '20,00',
+            ], [
+                'source_type' => 'purchase_allocation',
                 'source_id' => $billableAllocation->id,
                 'amount' => '30,00',
             ]],
@@ -575,7 +579,7 @@ class BalancesTest extends TestCase
             'receipt_id' => $receipt->id,
             'source_id' => $generalAllocation->id,
             'amount_cents' => 2000,
-            'source' => 'automatic',
+            'source' => 'manual',
             'superseded_at' => null,
         ]);
         $this->assertNotNull($billableApplication->fresh()->superseded_at);

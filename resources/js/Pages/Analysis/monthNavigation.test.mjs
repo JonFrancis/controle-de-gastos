@@ -10,7 +10,7 @@ const bases = {
 
 test('changes the calendar analysis month without changing its active view or browser history', () => {
     assert.deepEqual(analysisMonthVisit(bases.analysis, '2026-11', 'calendar'), {
-        url: '/custom-analysis?month=2026-11&view=calendar',
+        url: '/custom-analysis?month=2026-11&view=invoice',
         options: { replace: true, preserveState: true, preserveScroll: true },
     });
 });
@@ -47,7 +47,7 @@ test('forwards visit failure handlers so a failed analysis month can be retried'
 test('keeps the locally selected month in Analysis navigation after a failed visit', () => {
     assert.deepEqual(analysisNavigationUrls(bases, '2026-11', 'invoice'), {
         overview: '/custom-dashboard?month=2026-11&view=invoice',
-        calendar: '/custom-analysis?month=2026-11&view=calendar',
+        calendar: '/custom-analysis?month=2026-11&view=invoice',
         invoice: '/custom-analysis?month=2026-11&view=invoice',
     });
 });

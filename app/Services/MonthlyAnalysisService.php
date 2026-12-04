@@ -19,6 +19,7 @@ class MonthlyAnalysisService
 {
     public function __construct(
         private readonly InvoiceCycleService $invoiceCycleService,
+        private readonly BillingPeriodService $billingPeriod,
         private readonly PaymentMethodInvoiceSettingService $invoiceSettings,
     ) {}
 
@@ -525,9 +526,9 @@ class MonthlyAnalysisService
             ? $this->invoiceSettings->detailsFor($paymentMethod, $data['date'])
             : null;
 
-        $dueDate = $paymentMethod?->type === PaymentMethod::TYPE_LOAN ? $data['dueDate'] : ($invoiceDetails['dueDate'] ?? $invoiceDetails['closingDate'] ?? null);
+        $dueDate = $this->billingPeriod->date($paymentMethod, $data['date'], $data['dueDate']);
 
-        return ['key' => $data['sourceType'].':'.$data['sourceId'], 'sourceKey' => $data['sourceKey'], 'origin' => $data['origin'], 'date' => $data['date']->toDateString(), 'description' => $data['description'], 'cardName' => $data['cardName'], 'amountCents' => $data['amountCents'], 'sourceAmountCents' => $data['sourceAmountCents'], 'payerId' => $data['payerId'], 'participantId' => $data['participantId'], 'participantName' => $participantNames->get($data['participantId']), 'categoryId' => $data['categoryId'], 'categoryName' => $data['categoryName'], 'paymentMethodName' => $paymentMethod?->name, 'paymentMethodId' => $data['paymentMethodId'], 'paymentType' => $paymentMethod?->type, 'closingDay' => $invoiceDetails === null ? null : $invoiceDetails['closingDate']->day, 'dueDay' => $invoiceDetails === null ? null : $invoiceDetails['dueDate']?->day, 'invoiceMonth' => $dueDate?->format('Y-m')];
+        return ['key' => $data['sourceType'].':'.$data['sourceId'], 'sourceKey' => $data['sourceKey'], 'origin' => $data['origin'], 'date' => $data['date']->toDateString(), 'description' => $data['description'], 'cardName' => $data['cardName'], 'amountCents' => $data['amountCents'], 'sourceAmountCents' => $data['sourceAmountCents'], 'payerId' => $data['payerId'], 'participantId' => $data['participantId'], 'participantName' => $participantNames->get($data['participantId']), 'categoryId' => $data['categoryId'], 'categoryName' => $data['categoryName'], 'paymentMethodName' => $paymentMethod?->name, 'paymentMethodId' => $data['paymentMethodId'], 'paymentType' => $paymentMethod?->type, 'closingDay' => $invoiceDetails === null ? null : $invoiceDetails['closingDate']->day, 'dueDay' => $invoiceDetails === null ? null : $invoiceDetails['dueDate']?->day, 'invoiceMonth' => $dueDate?->format('Y-m') ?? ($paymentMethod === null ? $data['date']->format('Y-m') : null)];
     }
 
     private function selfId(): int

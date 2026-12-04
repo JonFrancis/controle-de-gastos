@@ -108,7 +108,7 @@ test('composes purchase navigation URLs from the controller-provided bases', () 
     assert.deepEqual(purchaseNavigationUrls(bases, '2026-11', 'invoice', context), {
         overview: '/custom-dashboard?month=2026-11&view=invoice',
         create: '/custom-purchases/create',
-        calendar: '/custom-purchases?month=2026-11&view=calendar',
+        calendar: '/custom-purchases?month=2026-11&view=invoice',
         invoice: '/custom-purchases?month=2026-11&view=invoice&payment_method_id=7&closing_date=2026-11-05',
     });
 });

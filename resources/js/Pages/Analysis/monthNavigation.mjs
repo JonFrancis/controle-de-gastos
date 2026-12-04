@@ -1,5 +1,5 @@
 export function analysisMonthVisit(analysisBaseUrl, month, view) {
-    const params = new URLSearchParams({ month, view });
+    const params = new URLSearchParams({ month, view: 'invoice' });
 
     return {
         url: `${analysisBaseUrl}?${params.toString()}`,
@@ -17,11 +17,11 @@ export function visitAnalysisMonth(router, analysisBaseUrl, month, view, callbac
 }
 
 export function analysisNavigationUrls(bases, month, view) {
-    const params = new URLSearchParams({ month, view });
+    const params = new URLSearchParams({ month, view: 'invoice' });
 
     return {
         overview: `${bases.overview}?${params.toString()}`,
-        calendar: `${bases.analysis}?month=${encodeURIComponent(month)}&view=calendar`,
+        calendar: `${bases.analysis}?month=${encodeURIComponent(month)}&view=invoice`,
         invoice: `${bases.analysis}?month=${encodeURIComponent(month)}&view=invoice`,
     };
 }

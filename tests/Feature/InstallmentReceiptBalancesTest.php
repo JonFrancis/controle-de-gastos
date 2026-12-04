@@ -234,7 +234,7 @@ class InstallmentReceiptBalancesTest extends TestCase
             'participant_id' => $maria->id,
             'received_at' => '2026-10-10',
             'amount' => '50,00',
-        ])->assertRedirect('/balances');
+        ])->assertRedirect('/balances?month=2026-10');
 
         $this->assertDatabaseHas('receipt_applications', [
             'source_type' => 'installment_occurrence',
