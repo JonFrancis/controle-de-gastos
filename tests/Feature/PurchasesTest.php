@@ -114,6 +114,38 @@ class PurchasesTest extends TestCase
         $this->assertDatabaseHas('purchases', ['id' => $purchase->id, 'amount_cents' => 12500]);
     }
 
+    public function test_pix_loan_charged_to_a_credit_card_remains_only_part_of_the_card_invoice(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-10-01 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $sister = Participant::create(['name' => 'Irmã']);
+        $card = PaymentMethod::create(['name' => 'Cartão Azul', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $card->invoiceSettings()->firstOrFail()->update(['due_day' => 5]);
+        $purchase = Purchase::create([
+            'purchased_at' => '2026-10-12',
+            'description' => 'Pix emprestado à irmã no cartão',
+            'amount_cents' => 300000,
+            'payer_id' => $payer->id,
+            'participant_id' => $sister->id,
+            'payment_method_id' => $card->id,
+        ]);
+
+        $this->patch("/card-invoices/2026-12/payment-methods/{$card->id}/cycles/2026-11-10", ['paid' => true])
+            ->assertRedirect(route('purchases.index', ['month' => '2026-12', 'view' => 'invoice', 'payment_method_id' => $card->id, 'closing_date' => '2026-11-10']));
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page
+            ->has('invoiceGroups', 1)
+            ->where('invoiceGroups.0.paymentMethodType', PaymentMethod::TYPE_CREDIT)
+            ->where('invoiceGroups.0.totalCents', 300000)
+            ->where('invoiceGroups.0.isPaid', true));
+        $this->assertDatabaseHas('purchases', ['id' => $purchase->id, 'participant_id' => $sister->id, 'amount_cents' => 300000]);
+        $this->assertDatabaseCount('installments', 0);
+        $this->assertDatabaseCount('installment_occurrences', 0);
+        $this->assertDatabaseCount('receipts', 0);
+        $this->assertDatabaseCount('card_invoice_payments', 1);
+    }
+
     public function test_credit_invoice_payment_status_does_not_bleed_across_cards_or_cycles(): void
     {
         $this->withoutVite();
