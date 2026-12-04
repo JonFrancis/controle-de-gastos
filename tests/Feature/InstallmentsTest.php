@@ -82,6 +82,30 @@ class InstallmentsTest extends TestCase
         $this->assertSame('2026-11-25', $occurrence->fresh()->due_date->toDateString());
     }
 
+    public function test_new_bank_loan_uses_first_repayment_date_and_restores_the_day_after_february(): void
+    {
+        $this->withoutVite();
+        $self = Participant::query()->where('is_default', true)->firstOrFail();
+        $person = Participant::create(['name' => 'Pessoa']);
+        $loan = PaymentMethod::create(['name' => 'Banco', 'type' => PaymentMethod::TYPE_LOAN]);
+
+        $this->post('/installments', [
+            'start_date' => '2027-01-31',
+            'description' => 'Empréstimo direto do banco',
+            'total' => '100,00',
+            'installment_count' => 3,
+            'payer_id' => $self->id,
+            'participant_id' => $person->id,
+            'payment_method_id' => $loan->id,
+        ])->assertRedirect('/installments')->assertSessionHasNoErrors();
+
+        $installment = Installment::query()->latest('id')->firstOrFail();
+        $this->assertSame('2027-01-31', $installment->due_date->toDateString());
+        $this->assertSame(['2027-01-31', '2027-02-28', '2027-03-31'], $installment->occurrences()->orderBy('installment_number')->pluck('due_date')->map(fn ($date) => $date->toDateString())->all());
+        $this->assertSame([3333, 3333, 3334], $installment->occurrences()->orderBy('installment_number')->pluck('amount_cents')->all());
+        $this->get('/balances?month=2027-02')->assertInertia(fn (Assert $page) => $page->where('participants.0.receivableCents', 3333));
+    }
+
     public function test_legacy_loan_installment_occurrence_exposes_and_persists_a_missing_due_date(): void
     {
         $loan = PaymentMethod::create(['name' => 'Empréstimo legado', 'type' => PaymentMethod::TYPE_LOAN]);
