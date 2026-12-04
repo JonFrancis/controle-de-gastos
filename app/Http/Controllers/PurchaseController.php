@@ -7,15 +7,19 @@ use App\Http\Requests\UpdatePurchaseRequest;
 use App\Models\AuditLog;
 use App\Models\CardInvoicePayment;
 use App\Models\Category;
+use App\Models\InstallmentOccurrence;
 use App\Models\Participant;
 use App\Models\PaymentMethod;
 use App\Models\Purchase;
+use App\Models\RecurrenceOccurrence;
 use App\Services\AuditService;
 use App\Services\BalanceService;
 use App\Services\PaymentMethodInvoiceSettingService;
 use App\Services\PurchaseListingService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -82,6 +86,7 @@ class PurchaseController extends Controller
             'purchases' => $view === 'calendar' ? $purchases->map(fn (Purchase $purchase): array => $purchaseListingService->purchaseData($purchase, $selfId))->values() : [],
             'occurrences' => $view === 'calendar' ? $occurrences->map(fn ($occurrence): array => $purchaseListingService->occurrenceData($occurrence, $selfId))->values() : [],
             'invoiceGroups' => $invoiceGroups,
+            'dueAlerts' => $view === 'invoice' ? $this->dueAlerts($invoiceGroups, $occurrences) : collect(),
             'flash' => ['success' => session('success')],
             'navigationBases' => [
                 'overview' => route('dashboard', [], false),
@@ -216,5 +221,64 @@ class PurchaseController extends Controller
         }
 
         return $date !== false && $date->format('Y-m-d') === $candidate ? $date : null;
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $invoiceGroups
+     * @param  Collection<int, InstallmentOccurrence|RecurrenceOccurrence>  $occurrences
+     * @return Collection<int, array{type: 'card_invoice'|'loan_installment', paymentMethod: string, dueDate: string, amountCents: int, daysUntilDue: int, severity: 'urgent'|'upcoming', paymentMethodId?: int, closingDate?: string, periodStart?: string, periodEnd?: string, occurrenceId?: int, description?: string, installmentNumber?: int, installmentCount?: int}>
+     */
+    private function dueAlerts(Collection $invoiceGroups, Collection $occurrences): Collection
+    {
+        $timezoneName = config('app.timezone');
+        $timezone = new DateTimeZone($timezoneName);
+        $today = new DateTimeImmutable(now($timezoneName)->toDateString(), $timezone);
+
+        $cardAlerts = $invoiceGroups
+            ->filter(fn (array $group): bool => $group['paymentMethodType'] === PaymentMethod::TYPE_CREDIT && $group['isPaid'] === false && $group['dueDate'] !== null)
+            ->map(function (array $group) use ($today, $timezone): array {
+                $daysUntilDue = (int) $today->diff(new DateTimeImmutable($group['dueDate'], $timezone))->format('%r%a');
+
+                return [
+                    'type' => 'card_invoice',
+                    'paymentMethodId' => $group['paymentMethodId'],
+                    'paymentMethod' => $group['paymentMethod'],
+                    'closingDate' => $group['closingDate'],
+                    'periodStart' => $group['periodStart'],
+                    'periodEnd' => $group['periodEnd'],
+                    'dueDate' => $group['dueDate'],
+                    'amountCents' => $group['totalCents'],
+                    'daysUntilDue' => $daysUntilDue,
+                    'severity' => $daysUntilDue < 5 ? 'urgent' : 'upcoming',
+                ];
+            });
+
+        $loanAlerts = $occurrences
+            ->filter(fn ($occurrence): bool => $occurrence instanceof InstallmentOccurrence
+                && $occurrence->paymentMethod?->type === PaymentMethod::TYPE_LOAN
+                && $occurrence->due_date !== null
+                && $occurrence->paid_to_bank_at === null)
+            ->map(function (InstallmentOccurrence $occurrence) use ($today, $timezone): array {
+                $dueDate = $occurrence->due_date->toDateString();
+                $daysUntilDue = (int) $today->diff(new DateTimeImmutable($dueDate, $timezone))->format('%r%a');
+
+                return [
+                    'type' => 'loan_installment',
+                    'occurrenceId' => $occurrence->id,
+                    'paymentMethod' => $occurrence->paymentMethod->name,
+                    'description' => $occurrence->description,
+                    'installmentNumber' => $occurrence->installment_number,
+                    'installmentCount' => $occurrence->installment->installment_count,
+                    'dueDate' => $dueDate,
+                    'amountCents' => $occurrence->amount_cents,
+                    'daysUntilDue' => $daysUntilDue,
+                    'severity' => $daysUntilDue < 5 ? 'urgent' : 'upcoming',
+                ];
+            });
+
+        return $cardAlerts
+            ->concat($loanAlerts)
+            ->sortBy(fn (array $alert): string => $alert['dueDate'].'-'.$alert['type'].'-'.$alert['paymentMethod'])
+            ->values();
     }
 }

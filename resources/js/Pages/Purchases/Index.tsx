@@ -35,6 +35,32 @@ type InvoiceGroup = {
     purchases: ExpenseItem[];
 };
 
+type DueAlert =
+    | {
+        type: 'card_invoice';
+        paymentMethodId: number;
+        paymentMethod: string;
+        closingDate: string;
+        periodStart: string;
+        periodEnd: string;
+        dueDate: string;
+        amountCents: number;
+        daysUntilDue: number;
+        severity: 'urgent' | 'upcoming';
+    }
+    | {
+        type: 'loan_installment';
+        occurrenceId: number;
+        paymentMethod: string;
+        description: string;
+        installmentNumber: number;
+        installmentCount: number;
+        dueDate: string;
+        amountCents: number;
+        daysUntilDue: number;
+        severity: 'urgent' | 'upcoming';
+    };
+
 type Props = {
     monthLabel: string;
     selectedMonth: string;
@@ -43,12 +69,13 @@ type Props = {
     purchases: ExpenseItem[];
     occurrences: ExpenseItem[];
     invoiceGroups: InvoiceGroup[];
+    dueAlerts: DueAlert[];
     invoiceContext: InvoiceContext | null;
     flash?: { success?: string };
     navigationBases: PurchaseNavigationBases;
 };
 
-export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthTotalCents, purchases, occurrences, invoiceGroups, invoiceContext, flash, navigationBases }: Props) {
+export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthTotalCents, purchases, occurrences, invoiceGroups, dueAlerts, invoiceContext, flash, navigationBases }: Props) {
     const itemCount = purchases.length + occurrences.length;
     const [month, setMonth] = useState(selectedMonth);
     const [processing, setProcessing] = useState(false);
@@ -110,6 +137,8 @@ export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthT
                     {error && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200"><span>{error}</span><button type="button" onClick={() => loadMonth(month)} disabled={processing} className="font-semibold text-rose-100 underline disabled:opacity-60">Tentar novamente</button></div>}
                     {flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}
 
+                    {view === 'invoice' && <DueAlerts alerts={dueAlerts} month={month} navigationBases={navigationBases} />}
+
                     <section className="mt-8 rounded-3xl border border-white/10 bg-slate-900/70 p-5 sm:p-6">
                         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center">
                             <div>
@@ -129,6 +158,70 @@ export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthT
             </main>
         </>
     );
+}
+
+function DueAlerts({ alerts, month, navigationBases }: { alerts: DueAlert[]; month: string; navigationBases: PurchaseNavigationBases }) {
+    if (alerts.length === 0) {
+        return null;
+    }
+
+    return (
+        <section aria-labelledby="due-alerts-heading" className="mt-5 space-y-3" aria-live="polite">
+            <h2 id="due-alerts-heading" className="text-lg font-semibold text-white">Avisos de vencimento</h2>
+            {alerts.map((alert) => {
+                const isUrgent = alert.severity === 'urgent';
+                const className = isUrgent
+                    ? 'border-rose-400/40 bg-rose-400/10 text-rose-100'
+                    : 'border-amber-300/25 bg-amber-300/5 text-amber-100';
+                const description = alert.type === 'card_invoice'
+                    ? `Cartão ${alert.paymentMethod} · ciclo fechado em ${formatDate(alert.closingDate)}`
+                    : `${alert.paymentMethod} · ${alert.description} · parcela ${alert.installmentNumber}/${alert.installmentCount}`;
+                const href = alert.type === 'card_invoice'
+                    ? purchaseNavigationUrl(navigationBases.purchases, month, 'invoice', {
+                        paymentMethodId: alert.paymentMethodId,
+                        closingDate: alert.closingDate,
+                    })
+                    : `/installments?occurrence=${alert.occurrenceId}#installment-occurrence-${alert.occurrenceId}`;
+                const linkText = alert.type === 'card_invoice' ? 'Abrir fatura' : 'Abrir parcela para marcar pagamento';
+
+                return <article key={dueAlertKey(alert)} className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-center ${className}`}>
+                    <div>
+                        <p className="text-sm font-semibold">{dueAlertMessage(alert)}</p>
+                        <p className="mt-1 text-xs text-slate-300">{description}</p>
+                        <p className="mt-1 text-xs text-slate-400">Vencimento: {formatDate(alert.dueDate)} · Valor: {formatMoney(alert.amountCents)}</p>
+                        {alert.type === 'card_invoice' && <p className="mt-1 text-xs text-slate-500">Período da fatura: {formatDate(alert.periodStart)} a {formatDate(alert.periodEnd)}</p>}
+                    </div>
+                    <Link href={href} className="shrink-0 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-white/5">{linkText}</Link>
+                </article>;
+            })}
+        </section>
+    );
+}
+
+function dueAlertKey(alert: DueAlert): string {
+    return alert.type === 'card_invoice'
+        ? `${alert.type}-${alert.paymentMethodId}-${alert.closingDate}`
+        : `${alert.type}-${alert.occurrenceId}`;
+}
+
+function dueAlertMessage(alert: DueAlert): string {
+    const subject = alert.type === 'card_invoice' ? 'Fatura não paga' : 'Parcela do empréstimo não paga';
+
+    if (alert.daysUntilDue === 0) {
+        return `${subject} vence hoje`;
+    }
+
+    if (alert.daysUntilDue > 0) {
+        const unit = alert.daysUntilDue === 1 ? 'dia' : 'dias';
+
+        return `${subject} vence em ${alert.daysUntilDue} ${unit}`;
+    }
+
+    const overdueDays = Math.abs(alert.daysUntilDue);
+    const unit = overdueDays === 1 ? 'dia' : 'dias';
+    const overdueText = alert.type === 'card_invoice' ? 'está vencida' : 'está atrasada';
+
+    return `${subject} ${overdueText} há ${overdueDays} ${unit}`;
 }
 
 function CalendarPurchases({ purchases, occurrences }: { purchases: ExpenseItem[]; occurrences: ExpenseItem[] }) {
