@@ -312,8 +312,8 @@ function ParticipantChart({ chart, balancesUrl }: { chart: PersonChartData; bala
         {items.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-8 text-center text-sm text-[#8b8072]">{emptyMessage}</p> : <div className="mt-5 space-y-4" role="list">
             {items.map((item, index) => {
                 const percentage = Math.max(6, Math.round((Math.abs(item.amountCents) / maximum) * 100));
-                const isCredit = mode === 'balances' && (item.creditCents ?? 0) > 0 && (item.netCents ?? 0) <= 0;
-                const color = mode === 'expenses' ? brandColors[index % brandColors.length] : item.amountCents >= 0 ? '#4F844D' : isCredit ? '#5036D9' : '#D97B36';
+                const isCredit = mode === 'balances' && (item.creditCents ?? 0) > 0 && (item.netCents ?? 0) === 0;
+                const color = mode === 'expenses' ? brandColors[index % brandColors.length] : isCredit ? '#5036D9' : item.amountCents >= 0 ? '#4F844D' : '#D97B36';
 
                 return <div key={item.id} role="listitem">
                     <div className="flex items-center gap-3 text-sm"><span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-semibold text-white" style={{ backgroundColor: color }}>{item.name.trim().slice(0, 1).toLocaleUpperCase('pt-BR')}</span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="truncate font-medium text-[#302b24]">{item.name}</span><span className="whitespace-nowrap text-right text-[#594c43]">{mode === 'expenses' ? formatMoney(item.amountCents) : balanceLabel(item)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eee8dd]"><div className="h-full rounded-full transition-[width]" style={{ width: `${percentage}%`, backgroundColor: color }} aria-label={`${item.name}: ${formatMoney(Math.abs(item.amountCents))}`} /></div></div></div>
@@ -324,15 +324,16 @@ function ParticipantChart({ chart, balancesUrl }: { chart: PersonChartData; bala
 }
 
 function balanceLabel(item: PersonChartItem): string {
-    if (item.status === 'settled') {
-        return 'Quitado';
+    const netCents = item.netCents ?? item.amountCents;
+    const creditCents = item.creditCents ?? 0;
+
+    if (netCents === 0) {
+        return creditCents > 0 ? `Crédito ${formatMoney(creditCents)}` : 'Quitado';
     }
 
-    if ((item.creditCents ?? 0) > 0 && (item.netCents ?? 0) <= 0) {
-        return `Crédito ${formatMoney(item.creditCents ?? 0)}`;
-    }
+    const balance = `${netCents > 0 ? 'A receber' : 'A pagar'} ${formatMoney(Math.abs(netCents))}`;
 
-    return `${item.amountCents >= 0 ? 'A receber' : 'A pagar'} ${formatMoney(Math.abs(item.amountCents))}`;
+    return creditCents > 0 ? `${balance} · crédito ${formatMoney(creditCents)}` : balance;
 }
 
 function formatMoney(cents: number): string { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100); }

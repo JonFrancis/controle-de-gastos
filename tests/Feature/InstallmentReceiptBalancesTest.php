@@ -374,8 +374,9 @@ class InstallmentReceiptBalancesTest extends TestCase
             'applications' => [['source_type' => 'installment_allocation', 'source_id' => $secondAllocation->id, 'amount' => '50,00']],
         ])->assertRedirect('/balances')->assertSessionHasNoErrors();
 
-        $this->get('/balances?month=2026-10')->assertInertia(fn (Assert $page) => $page
+        $this->get('/balances?month=2026-11')->assertInertia(fn (Assert $page) => $page
             ->where('receipts.0.appliedCents', 5000)
+            ->where('receipts.0.otherAppliedCents', 0)
             ->where('receipts.0.creditCents', 5000)
             ->where('receipts.0.manual', true));
     }
@@ -432,9 +433,9 @@ class InstallmentReceiptBalancesTest extends TestCase
         $this->assertNotNull($application->superseded_at);
         $this->assertCount(2, $receipt->fresh()->applicationHistory);
         $this->get('/balances?month=2026-10')->assertInertia(fn (Assert $page) => $page
-            ->where('receipts.0.appliedCents', 0)
-            ->where('receipts.0.creditCents', 3000)
-            ->where('participants.1.receivableCents', 5000));
+            ->has('receipts', 0)
+            ->where('participants.1.receivableCents', 5000)
+            ->where('participants.1.creditCents', 3000));
     }
 
     public function test_rescheduling_reconciles_manual_overapplication_without_reassigning_credit_to_another_debt(): void

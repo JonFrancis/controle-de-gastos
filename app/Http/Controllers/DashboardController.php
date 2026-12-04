@@ -78,10 +78,10 @@ class DashboardController extends Controller
             ->map(fn (array $balance): array => [
                 'id' => $balance['id'],
                 'name' => $balance['name'],
-                'amountCents' => $balance['netCents'] - $balance['creditCents'],
+                'amountCents' => $balance['netCents'],
                 'netCents' => $balance['netCents'],
                 'creditCents' => $balance['creditCents'],
-                'status' => $balance['hasMovement'] && $balance['netCents'] - $balance['creditCents'] === 0 ? 'settled' : 'chargeable',
+                'status' => $balance['hasMovement'] && $balance['netCents'] === 0 ? 'settled' : 'chargeable',
             ])
             ->sortByDesc(fn (array $balance): int => abs($balance['amountCents']))
             ->values()

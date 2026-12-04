@@ -63,6 +63,7 @@ use Illuminate\Validation\ValidationException;
  *     receivedAt: string,
  *     amountCents: int,
  *     appliedCents: int,
+ *     otherAppliedCents: int,
  *     creditCents: int,
  *     note: string|null,
  *     manual: bool
@@ -246,7 +247,7 @@ class BalanceService
         $billingMonth = CarbonImmutable::instance($month);
         $selfId = $this->selfId();
         $rows = $this->expenseRowsForBillingMonth($billingMonth);
-        $applications = $this->applicationsUntil(CarbonImmutable::now());
+        $applications = $this->applicationsUntil(CarbonImmutable::today(), $rows->pluck('key')->flip());
 
         return [
             'ownConsumptionCents' => (int) $rows->filter(fn (array $row): bool => $row['participant_id'] === $selfId)->sum('amount_cents'),
@@ -281,13 +282,14 @@ class BalanceService
     {
         $billingMonth = CarbonImmutable::instance($month);
         $selfId = $this->selfId();
+        $rows = $this->expenseRowsForBillingMonth($billingMonth);
 
         return $this->participantBalancesFromRows(
-            $this->expenseRowsForBillingMonth($billingMonth),
-            CarbonImmutable::now(),
+            $rows,
+            CarbonImmutable::today(),
             null,
             $selfId,
-            $this->billableDebtItems()->pluck('key')->flip(),
+            $rows->pluck('key')->flip(),
         );
     }
 
@@ -362,14 +364,20 @@ class BalanceService
 
         if ($applicationKeys !== null) {
             $query->whereHas('applications', function (Builder $query) use ($applicationKeys): void {
+                $query->whereNull('superseded_at');
                 $this->whereApplicationKeys($query, $applicationKeys);
             });
         }
 
         return $query->with(['participant:id,name', 'applications' => function (HasMany $query): void {
             $query->whereNull('superseded_at');
-        }])->orderByDesc('received_at')->orderByDesc('id')->get()->map(function (Receipt $receipt): array {
-            $appliedCents = (int) $receipt->applications->sum('amount_cents');
+        }])->orderByDesc('received_at')->orderByDesc('id')->get()->map(function (Receipt $receipt) use ($applicationKeys): array {
+            $totalAppliedCents = (int) $receipt->applications->sum('amount_cents');
+            $appliedCents = $applicationKeys === null
+                ? $totalAppliedCents
+                : (int) $receipt->applications
+                    ->filter(fn (ReceiptApplication $application): bool => $applicationKeys->has($application->source_type.':'.$application->source_id))
+                    ->sum('amount_cents');
 
             return [
                 'id' => $receipt->id,
@@ -378,11 +386,20 @@ class BalanceService
                 'receivedAt' => $receipt->received_at->toDateString(),
                 'amountCents' => $receipt->amount_cents,
                 'appliedCents' => $appliedCents,
-                'creditCents' => max(0, $receipt->amount_cents - $appliedCents),
+                'otherAppliedCents' => max(0, $totalAppliedCents - $appliedCents),
+                'creditCents' => max(0, $receipt->amount_cents - $totalAppliedCents),
                 'note' => $receipt->note,
                 'manual' => $receipt->is_manually_adjusted,
             ];
         })->all();
+    }
+
+    /** @return list<ReceiptRow> */
+    public function receiptsForBillingMonth(CarbonInterface $month): array
+    {
+        $applicationKeys = $this->debtItemsForBillingMonth($month)->pluck('key')->flip();
+
+        return $this->receipts(CarbonImmutable::today(), $applicationKeys);
     }
 
     /**

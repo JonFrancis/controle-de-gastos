@@ -36,13 +36,13 @@ class MonthlyAnalysisService
             ->filter(fn (array $item): bool => $view !== 'invoice' || $this->inInvoice($item, $selectedMonth))
             ->values();
 
-        return $this->buildAnalysis($items, $periodStart, $periodEnd, $movementCategoryId);
+        return $this->buildAnalysis($items, $movementCategoryId);
     }
 
     /** @return array<string, mixed> */
     public function analyzeRange(?CarbonInterface $periodStart, ?CarbonInterface $periodEnd): array
     {
-        return $this->buildAnalysis($this->items($periodStart, $periodEnd), $periodStart, $periodEnd);
+        return $this->buildAnalysis($this->items($periodStart, $periodEnd));
     }
 
     /** @return list<array{name: string, amountCents: int}> */
@@ -71,11 +71,11 @@ class MonthlyAnalysisService
     }
 
     /** @param Collection<int, array<string, mixed>> $items */
-    private function buildAnalysis(Collection $items, ?CarbonInterface $periodStart, ?CarbonInterface $periodEnd, ?int $movementCategoryId = null): array
+    private function buildAnalysis(Collection $items, ?int $movementCategoryId = null): array
     {
         $chargeableItems = $items->reject(fn (array $item): bool => $this->isPending($item))->values();
         $selfId = $this->selfId();
-        $participants = $this->participantRows($chargeableItems, $selfId, $periodEnd);
+        $participants = $this->participantRows($chargeableItems, $selfId, Carbon::today());
         $ownSummary = $this->ownSummary($items, $selfId);
         $movementCategories = $this->movementCategories($chargeableItems, $selfId);
         $selectedMovementCategoryId = $movementCategoryId !== null && Category::query()->whereKey($movementCategoryId)->exists()
