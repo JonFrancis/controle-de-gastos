@@ -516,9 +516,10 @@ class DashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('personChart.balances', 1)
                 ->where('personChart.balances.0.name', 'Maria')
-                ->where('personChart.balances.0.amountCents', -1000)
+                ->where('personChart.balances.0.amountCents', 0)
                 ->where('personChart.balances.0.netCents', 0)
-                ->where('personChart.balances.0.creditCents', 1000));
+                ->where('personChart.balances.0.creditCents', 1000)
+                ->where('personChart.balances.0.status', 'settled'));
     }
 
     public function test_dashboard_marks_shared_purchase_as_settled_after_receipt_in_the_selected_month(): void

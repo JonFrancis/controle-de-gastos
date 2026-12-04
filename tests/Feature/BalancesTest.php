@@ -141,7 +141,7 @@ class BalancesTest extends TestCase
         $this->get('/?month=2026-10')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('personChart.balances.0.name', 'Maria')
-                ->where('personChart.balances.0.amountCents', 2000)
+                ->where('personChart.balances.0.amountCents', 5000)
                 ->where('personChart.balances.0.netCents', 5000)
                 ->where('personChart.balances.0.creditCents', 3000)
             );
@@ -560,7 +560,8 @@ class BalancesTest extends TestCase
             ->has('participants.0.receivableItems', 1)
             ->where('participants.0.receivableItems.0.source_id', $billableAllocation->id)
             ->where('participants.0.creditCents', 0)
-            ->where('receipts.0.appliedCents', 6000)
+            ->where('receipts.0.appliedCents', 4000)
+            ->where('receipts.0.otherAppliedCents', 2000)
             ->where('receipts.0.creditCents', 0));
 
         $this->put("/receipts/{$receipt->id}/applications?month=2026-10&view=invoice", [
@@ -595,7 +596,8 @@ class BalancesTest extends TestCase
             ->has('participants.0.receivableItems', 1)
             ->where('participants.0.receivableItems.0.source_id', $billableAllocation->id)
             ->where('participants.0.creditCents', 1000)
-            ->where('receipts.0.appliedCents', 5000)
+            ->where('receipts.0.appliedCents', 3000)
+            ->where('receipts.0.otherAppliedCents', 2000)
             ->where('receipts.0.creditCents', 1000));
     }
 
