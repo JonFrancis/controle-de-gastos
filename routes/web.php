@@ -5,6 +5,7 @@ use App\Http\Controllers\ApplicationLifecycleController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BalanceController;
+use App\Http\Controllers\CardInvoicePaymentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
@@ -58,6 +59,9 @@ Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->nam
 Route::get('/purchases/create', [PurchaseController::class, 'create'])->name('purchases.create');
 Route::get('/purchases/create/simple', [PurchaseController::class, 'createSimple'])->name('purchases.create.simple');
 Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+Route::patch('/card-invoices/{month}/payment-methods/{paymentMethod}/cycles/{closingDate}', [CardInvoicePaymentController::class, 'update'])
+    ->where(['month' => '\\d{4}-\\d{2}', 'paymentMethod' => '\\d+', 'closingDate' => '\\d{4}-\\d{2}-\\d{2}'])
+    ->name('card-invoices.payment.update');
 Route::post('/purchases', [PurchaseController::class, 'store'])->name('purchases.store');
 Route::get('/purchases/{purchase}/edit', [PurchaseController::class, 'edit'])->name('purchases.edit');
 Route::patch('/purchases/{purchase}', [PurchaseController::class, 'update'])->name('purchases.update');
@@ -75,6 +79,7 @@ Route::patch('/installments/{installment}/archive', [InstallmentController::clas
 Route::delete('/installments/{installment}', [InstallmentController::class, 'destroy'])->name('installments.destroy');
 Route::get('/installment-occurrences/{installmentOccurrence}/edit', [InstallmentOccurrenceController::class, 'edit'])->name('installment-occurrences.edit');
 Route::patch('/installment-occurrences/{installmentOccurrence}', [InstallmentOccurrenceController::class, 'update'])->name('installment-occurrences.update');
+Route::patch('/installment-occurrences/{installmentOccurrence}/bank-payment', [InstallmentOccurrenceController::class, 'updateBankPaymentStatus'])->name('installment-occurrences.bank-payment.update');
 Route::get('/recurrences', [RecurrenceController::class, 'index'])->name('recurrences.index');
 Route::get('/recurrences/create', [RecurrenceController::class, 'create'])->name('recurrences.create');
 Route::post('/recurrences', [RecurrenceController::class, 'store'])->name('recurrences.store');

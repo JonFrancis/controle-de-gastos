@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
+use App\Models\CardInvoicePayment;
 use App\Models\Category;
 use App\Models\Participant;
 use App\Models\PaymentMethod;
@@ -62,6 +64,115 @@ class PurchasesTest extends TestCase
         Purchase::create(['purchased_at' => '2026-09-12', 'description' => 'Setembro', 'amount_cents' => 20000, 'payer_id' => $payer->id, 'participant_id' => $participant->id, 'payment_method_id' => $method->id, 'category_id' => $category->id]);
 
         $this->get('/purchases?month=2026-10&view=calendar')->assertInertia(fn (Assert $page) => $page->component('Purchases/Index')->where('selectedMonth', '2026-10')->where('monthTotalCents', 10000)->has('purchases', 1)->where('purchases.0.description', 'Outubro'));
+    }
+
+    public function test_credit_invoice_payment_is_scoped_to_its_cycle_and_does_not_change_purchase_or_receipt_totals(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-10-01 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $card = PaymentMethod::create(['name' => 'Cartão Azul', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $card->invoiceSettings()->firstOrFail()->update(['due_day' => 5]);
+        $purchase = Purchase::create([
+            'purchased_at' => '2026-10-12',
+            'description' => 'Compra na fatura',
+            'amount_cents' => 12500,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $card->id,
+        ]);
+
+        $this->patch("/card-invoices/2026-12/payment-methods/{$card->id}/cycles/2026-11-10", [
+            'paid' => true,
+        ])->assertRedirect(route('purchases.index', ['month' => '2026-12', 'view' => 'invoice', 'payment_method_id' => $card->id, 'closing_date' => '2026-11-10']));
+
+        $payment = CardInvoicePayment::query()->firstOrFail();
+        $this->assertModelExists($payment);
+        $this->assertSame($card->id, $payment->payment_method_id);
+        $this->assertSame('2026-11-10', $payment->closing_date->toDateString());
+        $this->assertSame('2026-10-01 12:00:00', $payment->paid_at->toDateTimeString());
+        $this->assertDatabaseHas('audit_logs', [
+            'auditable_type' => CardInvoicePayment::class,
+            'action' => AuditLog::ACTION_UPDATE,
+        ]);
+        $this->assertDatabaseHas('purchases', ['id' => $purchase->id, 'amount_cents' => 12500]);
+        $this->assertDatabaseCount('receipts', 0);
+        $this->patch("/card-invoices/2026-12/payment-methods/{$card->id}/cycles/2026-11-10", ['paid' => true])
+            ->assertRedirect(route('purchases.index', ['month' => '2026-12', 'view' => 'invoice', 'payment_method_id' => $card->id, 'closing_date' => '2026-11-10']));
+        $this->assertSame(1, AuditLog::query()->where('auditable_type', CardInvoicePayment::class)->where('action', AuditLog::ACTION_UPDATE)->count());
+        $this->get('/purchases?month=2026-12&view=invoice')->assertInertia(fn (Assert $page) => $page
+            ->where('monthTotalCents', 12500)
+            ->where('invoiceGroups.0.paymentMethodType', PaymentMethod::TYPE_CREDIT)
+            ->where('invoiceGroups.0.isPaid', true)
+            ->where('invoiceGroups.0.totalCents', 12500));
+
+        $this->patch("/card-invoices/2026-12/payment-methods/{$card->id}/cycles/2026-11-10", [
+            'paid' => false,
+        ])->assertRedirect(route('purchases.index', ['month' => '2026-12', 'view' => 'invoice', 'payment_method_id' => $card->id, 'closing_date' => '2026-11-10']));
+
+        $this->assertNull($payment->fresh()->paid_at);
+        $this->assertSame(2, AuditLog::query()->where('auditable_type', CardInvoicePayment::class)->where('action', AuditLog::ACTION_UPDATE)->count());
+        $this->assertDatabaseHas('purchases', ['id' => $purchase->id, 'amount_cents' => 12500]);
+    }
+
+    public function test_credit_invoice_payment_status_does_not_bleed_across_cards_or_cycles(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-10-01 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $firstCard = PaymentMethod::create(['name' => 'Cartão Azul', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $firstCard->invoiceSettings()->firstOrFail()->update(['due_day' => 5]);
+        $secondCard = PaymentMethod::create(['name' => 'Cartão Verde', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 15]);
+        $secondCard->invoiceSettings()->firstOrFail()->update(['due_day' => 5]);
+        Purchase::create(['purchased_at' => '2026-10-12', 'description' => 'Fatura de dezembro', 'amount_cents' => 10000, 'payer_id' => $payer->id, 'payment_method_id' => $firstCard->id]);
+        Purchase::create(['purchased_at' => '2026-11-12', 'description' => 'Fatura de janeiro', 'amount_cents' => 20000, 'payer_id' => $payer->id, 'payment_method_id' => $firstCard->id]);
+        Purchase::create(['purchased_at' => '2026-10-20', 'description' => 'Outro cartão em dezembro', 'amount_cents' => 30000, 'payer_id' => $payer->id, 'payment_method_id' => $secondCard->id]);
+
+        $this->patch("/card-invoices/2026-12/payment-methods/{$firstCard->id}/cycles/2026-11-10", ['paid' => true])
+            ->assertRedirect(route('purchases.index', ['month' => '2026-12', 'view' => 'invoice', 'payment_method_id' => $firstCard->id, 'closing_date' => '2026-11-10']));
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page
+            ->has('invoiceGroups', 2)
+            ->where('invoiceGroups.0.paymentMethod', 'Cartão Azul')
+            ->where('invoiceGroups.0.closingDate', '2026-11-10')
+            ->where('invoiceGroups.0.isPaid', true)
+            ->where('invoiceGroups.1.paymentMethod', 'Cartão Verde')
+            ->where('invoiceGroups.1.isPaid', false));
+        $this->get('/purchases?month=2027-01')->assertInertia(fn (Assert $page) => $page
+            ->has('invoiceGroups', 1)
+            ->where('invoiceGroups.0.paymentMethodId', $firstCard->id)
+            ->where('invoiceGroups.0.closingDate', '2026-12-10')
+            ->where('invoiceGroups.0.isPaid', false));
+    }
+
+    public function test_debit_pix_and_cash_monthly_closings_do_not_allow_bank_invoice_payment(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-10-01 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+
+        foreach ([PaymentMethod::TYPE_DEBIT, PaymentMethod::TYPE_PIX, PaymentMethod::TYPE_CASH] as $type) {
+            $method = PaymentMethod::create(['name' => ucfirst($type), 'type' => $type]);
+            Purchase::create(['purchased_at' => '2026-12-05', 'description' => ucfirst($type), 'amount_cents' => 1000, 'payer_id' => $payer->id, 'payment_method_id' => $method->id]);
+
+            $this->patch("/card-invoices/2026-12/payment-methods/{$method->id}/cycles/2026-12-31", ['paid' => true])->assertNotFound();
+        }
+
+        $this->assertDatabaseCount('card_invoice_payments', 0);
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page
+            ->has('invoiceGroups', 3)
+            ->where('invoiceGroups.0.isPaid', null)
+            ->where('invoiceGroups.1.isPaid', null)
+            ->where('invoiceGroups.2.isPaid', null));
+    }
+
+    public function test_card_invoice_payment_rejects_a_month_that_is_not_a_real_calendar_month(): void
+    {
+        $card = PaymentMethod::create(['name' => 'Cartão Azul', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+
+        $this->patch("/card-invoices/2026-13/payment-methods/{$card->id}/cycles/2026-11-10", ['paid' => true])->assertNotFound();
+
+        $this->assertDatabaseCount('card_invoice_payments', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
 
     public function test_purchase_can_be_edited_archived_and_restored_without_deletion(): void

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateInstallmentOccurrenceRequest;
+use App\Http\Requests\UpdateObligationPaymentStatusRequest;
 use App\Models\AuditLog;
 use App\Models\InstallmentAllocation;
 use App\Models\InstallmentOccurrence;
+use App\Models\PaymentMethod;
 use App\Services\AuditService;
 use App\Services\BalanceService;
 use App\Services\InstallmentAllocationService;
@@ -13,6 +15,7 @@ use App\Services\InstallmentCatalogService;
 use App\Services\InstallmentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -94,5 +97,33 @@ class InstallmentOccurrenceController extends Controller
         ]);
 
         return to_route('installments.index')->with('success', 'Parcela ajustada com sucesso.');
+    }
+
+    public function updateBankPaymentStatus(UpdateObligationPaymentStatusRequest $request, InstallmentOccurrence $installmentOccurrence, AuditService $audit): RedirectResponse
+    {
+        $installmentOccurrence->loadMissing('paymentMethod:id,type');
+        abort_unless($installmentOccurrence->paymentMethod?->type === PaymentMethod::TYPE_LOAN, 404);
+        abort_if($installmentOccurrence->archived_at !== null, 404);
+
+        $paid = $request->boolean('paid');
+
+        DB::transaction(function () use ($installmentOccurrence, $paid, $audit): void {
+            $wasPaid = $installmentOccurrence->paid_to_bank_at !== null;
+
+            if ($wasPaid === $paid) {
+                return;
+            }
+
+            $oldValues = ['paid_to_bank_at' => $installmentOccurrence->paid_to_bank_at?->toIso8601String()];
+            $installmentOccurrence->paid_to_bank_at = $paid ? now() : null;
+            $installmentOccurrence->save();
+            $audit->record(AuditLog::ACTION_UPDATE, $installmentOccurrence, oldValues: $oldValues, newValues: ['paid_to_bank_at' => $installmentOccurrence->paid_to_bank_at?->toIso8601String()], metadata: [
+                'type' => 'bank_installment_payment_status',
+                'installment_id' => $installmentOccurrence->installment_id,
+                'installment_number' => $installmentOccurrence->installment_number,
+            ]);
+        });
+
+        return to_route('installments.index')->with('success', $paid ? 'Parcela marcada como paga ao banco.' : 'Pagamento da parcela voltou a ficar pendente.');
     }
 }
