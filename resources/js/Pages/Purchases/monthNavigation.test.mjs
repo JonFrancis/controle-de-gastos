@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth } from './monthNavigation.ts';
+import { installmentOccurrenceUrl, purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth } from './monthNavigation.ts';
 
 const bases = {
     overview: '/custom-dashboard',
     purchases: '/custom-purchases',
     create: '/custom-purchases/create',
+    installments: '/custom-installments',
 };
+
+test('composes installment occurrence links from the controller-provided route', () => {
+    assert.equal(installmentOccurrenceUrl(bases.installments, 42), '/custom-installments?occurrence=42#installment-occurrence-42');
+});
 
 test('changes an invoice month without losing its payment method and derives the new closing date', () => {
     let request = [];

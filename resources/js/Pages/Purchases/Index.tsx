@@ -1,6 +1,6 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { useState, type ChangeEvent } from 'react';
-import { purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth, type InvoiceContext, type PurchaseNavigationBases } from './monthNavigation';
+import { installmentOccurrenceUrl, purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth, type InvoiceContext, type PurchaseNavigationBases } from './monthNavigation';
 
 type ExpenseItem = {
     id: number;
@@ -181,7 +181,7 @@ function DueAlerts({ alerts, month, navigationBases }: { alerts: DueAlert[]; mon
                         paymentMethodId: alert.paymentMethodId,
                         closingDate: alert.closingDate,
                     })
-                    : `/installments?occurrence=${alert.occurrenceId}#installment-occurrence-${alert.occurrenceId}`;
+                    : installmentOccurrenceUrl(navigationBases.installments, alert.occurrenceId);
                 const linkText = alert.type === 'card_invoice' ? 'Abrir fatura' : 'Abrir parcela para marcar pagamento';
 
                 return <article key={dueAlertKey(alert)} className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-center ${className}`}>

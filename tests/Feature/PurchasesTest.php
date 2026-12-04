@@ -277,6 +277,53 @@ class PurchasesTest extends TestCase
         $this->get('/purchases?month=2026-12&view=calendar')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 0));
     }
 
+    public function test_due_alerts_only_include_obligations_in_the_selected_payment_method_context(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-12-15 12:00:00');
+        $payer = Participant::query()->where('is_default', true)->firstOrFail();
+        $card = PaymentMethod::create(['name' => 'Cartão específico', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $card->invoiceSettings()->firstOrFail()->update(['effective_from' => '2026-01-01', 'due_day' => 20]);
+        Purchase::create([
+            'purchased_at' => '2026-11-11',
+            'description' => 'Compra do cartão',
+            'amount_cents' => 10000,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $card->id,
+        ]);
+        $loan = PaymentMethod::create(['name' => 'Empréstimo selecionado', 'type' => PaymentMethod::TYPE_LOAN]);
+        $installment = Installment::create([
+            'start_date' => '2026-12-01',
+            'due_date' => '2026-12-18',
+            'description' => 'Parcela de outro contexto',
+            'total_cents' => 8000,
+            'installment_count' => 1,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $occurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-12-01',
+            'due_date' => '2026-12-18',
+            'description' => $installment->description,
+            'amount_cents' => 8000,
+            'payer_id' => $payer->id,
+            'payment_method_id' => $loan->id,
+        ]);
+
+        $this->get('/purchases?month=2026-12')->assertInertia(fn (Assert $page) => $page->has('dueAlerts', 2));
+        $this->get("/purchases?month=2026-12&payment_method_id={$card->id}&closing_date=2026-12-10")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dueAlerts', 1)
+                ->where('dueAlerts.0.type', 'card_invoice')
+                ->where('dueAlerts.0.paymentMethodId', $card->id));
+        $this->get("/purchases?month=2026-12&payment_method_id={$loan->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dueAlerts', 1)
+                ->where('dueAlerts.0.type', 'loan_installment')
+                ->where('dueAlerts.0.occurrenceId', $occurrence->id));
+    }
+
     public function test_loan_due_alerts_respect_the_selected_month_and_ignore_participant_receipts(): void
     {
         $this->withoutVite();
@@ -314,11 +361,10 @@ class PurchasesTest extends TestCase
             'participant_id' => $participant->id,
             'payment_method_id' => $loan->id,
         ]);
-        $allocation = InstallmentAllocation::create([
-            'installment_occurrence_id' => $firstOccurrence->id,
-            'participant_id' => $participant->id,
-            'amount_cents' => 10000,
-        ]);
+        $allocation = InstallmentAllocation::factory()
+            ->forOccurrence($firstOccurrence)
+            ->forParticipant($participant)
+            ->create(['amount_cents' => 10000]);
         $receipt = Receipt::create([
             'participant_id' => $participant->id,
             'received_at' => '2026-12-14',
