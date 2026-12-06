@@ -1,18 +1,31 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Occurrence = { id: number; number: number; purchasedAt: string; dueDate: string | null; paidToBankAt: string | null; amountCents: number; isAdjusted: boolean; archivedAt: string | null };
 type Installment = { id: number; startDate: string; description: string; cardName: string | null; totalCents: number; installmentCount: number; payer: string | null; participant: string | null; paymentMethod: string | null; paymentMethodType: string | null; category: string | null; archivedAt: string | null; occurrences: Occurrence[] };
-type Props = { installments: Installment[]; flash?: { success?: string } };
+type Props = { installments: Installment[]; focusOccurrenceId: number | null; flash?: { success?: string } };
 
-export default function InstallmentsIndex({ installments, flash }: Props) {
-    return <><Head title="Parcelamentos" /><main className="min-h-screen bg-slate-950 px-5 py-6 text-white sm:px-8 lg:px-12 lg:py-10"><div className="mx-auto max-w-5xl"><div className="flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm text-emerald-300">← Voltar para visão geral</Link><Link href="/purchases/create" className="rounded-xl border border-emerald-300/30 px-4 py-2.5 text-sm font-semibold text-emerald-300">＋ Nova compra</Link></div><header className="mt-6"><p className="text-sm font-medium text-emerald-300">Planejamento</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Parcelamentos</h1><p className="mt-2 text-sm text-slate-400">Consulte as parcelas cadastradas e os ajustes feitos em ocorrências específicas.</p></header>{flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}<section className="mt-8 space-y-4">{installments.length === 0 && <div className="rounded-3xl border border-dashed border-white/10 px-5 py-16 text-center"><p className="text-sm text-slate-400">Nenhum parcelamento cadastrado.</p><p className="mt-2 text-xs text-slate-500">Use o botão Nova compra na tela inicial para cadastrar um parcelamento.</p></div>}{installments.map((installment) => <InstallmentCard key={installment.id} installment={installment} />)}</section></div></main></>;
+export default function InstallmentsIndex({ installments, focusOccurrenceId, flash }: Props) {
+    return <><Head title="Parcelamentos" /><main className="min-h-screen bg-slate-950 px-5 py-6 text-white sm:px-8 lg:px-12 lg:py-10"><div className="mx-auto max-w-5xl"><div className="flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm text-emerald-300">← Voltar para visão geral</Link><Link href="/purchases/create" className="rounded-xl border border-emerald-300/30 px-4 py-2.5 text-sm font-semibold text-emerald-300">＋ Nova compra</Link></div><header className="mt-6"><p className="text-sm font-medium text-emerald-300">Planejamento</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Parcelamentos</h1><p className="mt-2 text-sm text-slate-400">Consulte as parcelas cadastradas e os ajustes feitos em ocorrências específicas.</p></header>{flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}<section className="mt-8 space-y-4">{installments.length === 0 && <div className="rounded-3xl border border-dashed border-white/10 px-5 py-16 text-center"><p className="text-sm text-slate-400">Nenhum parcelamento cadastrado.</p><p className="mt-2 text-xs text-slate-500">Use o botão Nova compra na tela inicial para cadastrar um parcelamento.</p></div>}{installments.map((installment) => <InstallmentCard key={installment.id} installment={installment} focusOccurrenceId={focusOccurrenceId} />)}</section></div></main></>;
 }
 
-function InstallmentCard({ installment }: { installment: Installment }) {
+function InstallmentCard({ installment, focusOccurrenceId }: { installment: Installment; focusOccurrenceId: number | null }) {
     const activeOccurrences = installment.occurrences.filter((occurrence) => occurrence.archivedAt === null);
-    const [isExpanded, setIsExpanded] = useState(false);
+    const shouldFocusOccurrence = installment.occurrences.some((occurrence) => occurrence.id === focusOccurrenceId);
+    const [isExpanded, setIsExpanded] = useState(shouldFocusOccurrence);
     const scheduleId = `installment-schedule-${installment.id}`;
+
+    useEffect(() => {
+        if (shouldFocusOccurrence) {
+            setIsExpanded(true);
+        }
+    }, [shouldFocusOccurrence]);
+
+    useEffect(() => {
+        if (focusOccurrenceId !== null && shouldFocusOccurrence && isExpanded) {
+            document.getElementById(`installment-occurrence-${focusOccurrenceId}`)?.scrollIntoView({ block: 'center' });
+        }
+    }, [focusOccurrenceId, isExpanded, shouldFocusOccurrence]);
 
     return <article className={`rounded-3xl border bg-slate-900/70 p-6 ${installment.archivedAt ? 'border-white/5 opacity-70' : 'border-white/10'}`}>
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -36,7 +49,7 @@ function InstallmentCard({ installment }: { installment: Installment }) {
                     const isLoan = installment.paymentMethodType === 'loan';
                     const isPaidToBank = occurrence.paidToBankAt !== null;
 
-                    return <div key={occurrence.id} className={`rounded-xl border px-3 py-2.5 ${occurrence.archivedAt ? 'border-white/5 bg-white/[0.01] text-slate-600' : 'border-white/5 bg-white/[0.03]'}`}>
+                    return <div key={occurrence.id} id={`installment-occurrence-${occurrence.id}`} className={`rounded-xl border px-3 py-2.5 ${occurrence.archivedAt ? 'border-white/5 bg-white/[0.01] text-slate-600' : 'border-white/5 bg-white/[0.03]'}`}>
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <p className="text-sm text-slate-200">Parcela {occurrence.number}/{installment.installmentCount}</p>
