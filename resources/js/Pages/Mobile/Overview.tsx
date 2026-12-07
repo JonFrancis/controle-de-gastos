@@ -7,7 +7,7 @@ type Props = {
     accountName: string;
     role: 'owner' | 'participant';
     selectedMonth: string;
-    summary: { totalDisbursedCents?: number; ownConsumptionCents: number; totalReceiptsCents?: number; monthBalanceCents?: number; salaryCents?: number | null; participantName?: string };
+    summary: { totalDisbursedCents?: number; ownConsumptionCents: number; outstandingCents?: number; totalReceiptsCents?: number; monthBalanceCents?: number; salaryCents?: number | null; participantName?: string };
     recentMovements: Movement[];
     lastSyncedAt: string | null;
 };
@@ -31,8 +31,9 @@ export default function Overview({ accountName, role, selectedMonth, summary, re
             <Metric label="Minha parte" value={formatMoney(summary.ownConsumptionCents)} />
             <Metric label="Recebimentos" value={formatMoney(summary.totalReceiptsCents ?? 0)} />
             <Metric label="Saldo do mês" value={formatMoney(summary.monthBalanceCents ?? 0)} detail={summary.salaryCents == null ? 'Recebimentos menos despesas pagas' : `Salário configurado: ${formatMoney(summary.salaryCents)}`} />
-        </section> : <section aria-label="Resumo do mês" className="mt-5">
-            <Metric label={`Sua parte · ${summary.participantName ?? 'compras'}`} value={formatMoney(summary.ownConsumptionCents)} detail="Compras atribuídas a você com vencimento neste mês" accent />
+        </section> : <section aria-label="Resumo do mês" className="mt-5 grid gap-3">
+            <Metric label={`Sua parte na fatura · ${summary.participantName ?? 'compras'}`} value={formatMoney(summary.ownConsumptionCents)} detail="Valor devido antes dos pagamentos registrados" accent />
+            <Metric label="Falta pagar" value={formatMoney(summary.outstandingCents ?? 0)} detail="Depois dos pagamentos registrados no PC" />
         </section>}
         <section className="mt-7">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Movimentações recentes</h2><span className="text-xs text-[#8b8072]">{recentMovements.length}</span></div>

@@ -23,8 +23,8 @@ class MobileOverviewController extends Controller
 
         $defaultParticipantId = (int) Participant::query()->where('is_default', true)->value('id');
         $participantId = $account->mobile_role === User::MOBILE_ROLE_PARTICIPANT ? (int) $account->participant_id : null;
+        $analysisResult = $analysis->analyze($month, 'invoice');
         if ($participantId === null) {
-            $analysisResult = $analysis->analyze($month, 'invoice');
             $summary = $analysisResult['summary'];
             $monthDate = Carbon::createFromFormat('!Y-m', $month);
             $receipts = Receipt::query()->whereNull('archived_at')
@@ -57,6 +57,7 @@ class MobileOverviewController extends Controller
             ];
         } else {
             $participant = Participant::query()->findOrFail($participantId);
+            $participantBalance = collect($analysisResult['participants'])->firstWhere('id', $participantId);
             $listing = $purchases->forMonth($month, 'invoice', $defaultParticipantId, participantId: $participantId, ensureOccurrences: false);
             $personalItems = $listing['purchases']->map(fn ($purchase): array => $purchases->purchaseData($purchase, $defaultParticipantId, $participantId))
                 ->concat($listing['occurrences']->map(fn ($occurrence): array => $purchases->occurrenceData($occurrence, $defaultParticipantId, $participantId)));
@@ -69,7 +70,8 @@ class MobileOverviewController extends Controller
                 'kind' => 'expense',
             ])->sortByDesc('date')->take(6)->values();
             $overview = [
-                'ownConsumptionCents' => (int) $personalItems->sum('amountCents'),
+                'ownConsumptionCents' => (int) ($participantBalance['grossCents'] ?? 0),
+                'outstandingCents' => max(0, (int) ($participantBalance['grossCents'] ?? 0) - (int) ($participantBalance['abatementsCents'] ?? 0)),
                 'participantName' => $participant->name,
             ];
         }
