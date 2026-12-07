@@ -2,19 +2,19 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InstallMobileApp from '../../Components/InstallMobileApp';
 
-type Props = { accountsConfigured: boolean; hasSnapshot: boolean };
+type Props = { accountsConfigured: boolean; hasSnapshot: boolean; desktopMode?: boolean };
 type LoginData = { username: string; password: string };
 
-export default function Login({ accountsConfigured, hasSnapshot }: Props) {
+export default function Login({ accountsConfigured, hasSnapshot, desktopMode = false }: Props) {
     const form = useForm<LoginData>({ username: '', password: '' });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post('/mobile/login', { onFinish: () => form.reset('password') });
+        form.post(desktopMode ? '/desktop/login' : '/mobile/login', { onFinish: () => form.reset('password') });
     };
 
     return <>
-        <Head title="Entrar no celular"><meta name="theme-color" content="#3BD936" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/icons/mobile-app-192.png" /></Head>
+        <Head title={desktopMode ? 'Entrar no computador' : 'Entrar no celular'}><meta name="theme-color" content="#3BD936" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/icons/mobile-app-192.png" /></Head>
         <main className="flex min-h-[100dvh] items-center justify-center bg-[#f6f1e8] px-5 py-10 text-[#302b24]">
             <div className="w-full max-w-sm">
                 <div className="text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-[#3BD936] text-xl font-black text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.2)]">CG</span><p className="mt-5 text-sm font-medium text-[#4F844D]">Controle de Gastos</p><h1 className="mt-1 font-serif text-3xl font-semibold">Entrar</h1><p className="mt-2 text-sm text-[#766b5d]">Visão geral e compras, no seu celular.</p></div>
@@ -26,7 +26,7 @@ export default function Login({ accountsConfigured, hasSnapshot }: Props) {
                     {form.errors.password && <p role="alert" className="text-sm text-rose-700">{form.errors.password}</p>}
                     <button disabled={form.processing} className="w-full rounded-xl bg-[#24452b] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#315b37] disabled:opacity-60">{form.processing ? 'Entrando…' : 'Entrar'}</button>
                 </form>}
-                <div className="mt-5"><InstallMobileApp /></div>
+                {!desktopMode && <div className="mt-5"><InstallMobileApp /></div>}
                 <p className="mt-5 text-center text-xs text-[#8b8072]">Acesso privado pela rede Tailscale.</p>
             </div>
         </main>
