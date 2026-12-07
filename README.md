@@ -4,9 +4,9 @@ Aplicativo para registrar compras, organizar despesas compartilhadas e acompanha
 
 ## Aplicativo móvel
 
-O app móvel já faz parte deste repositório e está implantado no Ubuntu Server. Ele oferece **Visão geral** e **Compras por fatura** para o titular e para a conta da Suzy, vinculada à participante **Irmã**. A versão atual é de consulta: alterações financeiras são feitas no aplicativo Windows e gravadas diretamente no banco do servidor.
+O app móvel já faz parte deste repositório e está implantado no Ubuntu Server. Ele oferece **Visão geral** e **Compras por fatura** para o titular e para as contas de participantes configuradas no aplicativo. A versão móvel é de consulta; as alterações financeiras são feitas no aplicativo Windows e gravadas no banco oficial do servidor.
 
-O acesso é [https://jonfrancisserver.tail74b2f3.ts.net:10000/mobile/login](https://jonfrancisserver.tail74b2f3.ts.net:10000/mobile/login), restrito ao Tailscale. No Android, a página oferece **Instalar app**; também pode ser instalada pelo menu do Chrome. Para arquitetura, caminhos, sincronização, contas, implantação, verificação e limites, consulte [docs/mobile-app.md](docs/mobile-app.md).
+O acesso é restrito à rede Tailscale. Consulte **Configurações → Acesso pelo celular** para obter o endereço privado do servidor. No Android, a página oferece **Instalar app**; também pode ser instalada pelo menu do Chrome. Para arquitetura, sincronização, implantação, verificação e limites, consulte [docs/mobile-app.md](docs/mobile-app.md).
 
 ## O que o aplicativo faz
 
@@ -109,3 +109,5 @@ composer test                  # testes PHP
 pnpm run test:frontend          # testes de interface
 php artisan native:build win x64 --no-interaction  # pacote desktop para Windows x64
 ```
+
+Antes de distribuir um executável, confirme que `DESKTOP_INCLUDE_SOURCE_DATABASE=false` e que nenhum segredo esteja configurado para ser incorporado ao pacote.
