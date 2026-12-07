@@ -18,6 +18,7 @@ class MobileAuthenticationController extends Controller
         return Inertia::render('Mobile/Login', [
             'accountsConfigured' => User::query()->whereNotNull('username')->exists(),
             'hasSnapshot' => $snapshotStatus->hasSnapshot(),
+            'desktopMode' => request()->routeIs('desktop.login'),
         ]);
     }
 
@@ -38,7 +39,7 @@ class MobileAuthenticationController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('mobile.overview'));
+        return redirect()->intended(route($request->routeIs('desktop.login.store') && Auth::user()?->isMobileOwner() ? 'dashboard' : 'mobile.overview'));
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -37,6 +37,8 @@ Route::get('/settings/mobile-access', [MobileAccessController::class, 'edit'])->
 Route::put('/settings/mobile-access', [MobileAccessController::class, 'update'])->name('settings.mobile-access.update');
 
 Route::get('/', DashboardController::class)->name('dashboard');
+Route::get('/desktop/login', [MobileAuthenticationController::class, 'create'])->name('desktop.login');
+Route::post('/desktop/login', [MobileAuthenticationController::class, 'store'])->middleware('throttle:8,1')->name('desktop.login.store');
 Route::get('/application/status', [ApplicationLifecycleController::class, 'status'])->name('application.status');
 Route::post('/application/shutdown', [ApplicationLifecycleController::class, 'shutdown'])->name('application.shutdown');
 Route::get('/analysis', AnalysisController::class)->name('analysis');

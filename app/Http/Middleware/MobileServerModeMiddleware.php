@@ -16,7 +16,9 @@ class MobileServerModeMiddleware
             return $next($request);
         }
 
-        DB::purge(config('database.default'));
+        if (! config('mobile.primary_database')) {
+            DB::purge(config('database.default'));
+        }
 
         $path = trim($request->path(), '/');
 
@@ -34,7 +36,27 @@ class MobileServerModeMiddleware
             return $this->markPrivate($next($request));
         }
 
+        if (config('mobile.primary_database') && $path === 'desktop/login') {
+            if ($guard->user()?->isMobileOwner()) {
+                return redirect()->route('dashboard');
+            }
+
+            return $this->markPrivate($next($request));
+        }
+
+        if (config('mobile.primary_database') && $path !== 'desktop/login' && $path !== '' && ! str_starts_with($path, 'mobile/')) {
+            if (! $guard->user()?->isMobileOwner()) {
+                return redirect()->route('desktop.login');
+            }
+
+            return $this->markPrivate($next($request));
+        }
+
         if ($path === '') {
+            if (config('mobile.primary_database') && $guard->user()?->isMobileOwner()) {
+                return $this->markPrivate($next($request));
+            }
+
             return redirect()->route($guard->check() ? 'mobile.overview' : 'mobile.login');
         }
 

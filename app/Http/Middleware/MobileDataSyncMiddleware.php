@@ -22,7 +22,7 @@ class MobileDataSyncMiddleware
 
     public function terminate(Request $request, Response $response): void
     {
-        if (config('mobile.server_mode') || $response->getStatusCode() >= 400) {
+        if (config('mobile.server_mode') || config('mobile.primary_database') || $response->getStatusCode() >= 400) {
             return;
         }
 
