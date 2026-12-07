@@ -1,6 +1,12 @@
 # Controle de Gastos
 
-Aplicativo desktop local para registrar compras, organizar despesas compartilhadas e acompanhar o fechamento financeiro do mês. Os dados ficam em um banco SQLite no computador; o aplicativo não oferece uma conta online nem sincronização entre dispositivos.
+Aplicativo desktop para registrar compras, organizar despesas compartilhadas e acompanhar o fechamento financeiro do mês. O banco SQLite do computador é a fonte oficial. Uma cópia sincronizada alimenta o aplicativo móvel de consulta, disponível pela rede Tailscale.
+
+## Aplicativo móvel
+
+O app móvel já faz parte deste repositório e está implantado no Ubuntu Server. Ele oferece **Visão geral** e **Compras por fatura** para o titular e para a conta da Suzy, vinculada à participante **Irmã**. A versão atual é de consulta: alterações financeiras são feitas no PC e enviadas ao servidor por uma cópia do banco.
+
+O acesso é [https://jonfrancisserver.tail74b2f3.ts.net:10000/mobile/login](https://jonfrancisserver.tail74b2f3.ts.net:10000/mobile/login), restrito ao Tailscale. No Android, a página oferece **Instalar app**; também pode ser instalada pelo menu do Chrome. Para arquitetura, caminhos, sincronização, contas, implantação, verificação e limites, consulte [docs/mobile-app.md](docs/mobile-app.md).
 
 ## O que o aplicativo faz
 
