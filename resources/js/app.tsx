@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import LifecycleControls from './Components/LifecycleControls';
 import DesktopMigrationNotice from './Components/DesktopMigrationNotice';
 import ApplicationLayout from './Components/ApplicationLayout';
+import MobileLayout from './Components/MobileLayout';
 import type { ReactNode } from 'react';
 
 type PageWithLayout = React.ComponentType & { layout?: (page: ReactNode) => ReactNode };
@@ -13,7 +14,9 @@ createInertiaApp({
     resolve: (name) => {
         const page = pages[`./Pages/${name}.tsx`];
 
-        if (page && name !== 'Dashboard') {
+        if (page && name.startsWith('Mobile/') && name !== 'Mobile/Login') {
+            page.default.layout = (content) => <MobileLayout>{content}</MobileLayout>;
+        } else if (page && !name.startsWith('Mobile/') && name !== 'Dashboard') {
             page.default.layout = (content) => <ApplicationLayout>{content}</ApplicationLayout>;
         }
 

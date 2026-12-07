@@ -18,8 +18,16 @@ class PurchaseListingService
     ) {}
 
     /** @return array{month: Carbon, purchases: Collection<int, Purchase>, occurrences: Collection<int, InstallmentOccurrence|RecurrenceOccurrence>, invoiceGroups: Collection<int, array<string, mixed>>, resolvedClosingDate: string|null} */
-    public function forMonth(string $selectedMonth, string $view, ?int $selfId, ?int $paymentMethodId = null, ?string $closingDate = null, ?int $closingDay = null): array
-    {
+    public function forMonth(
+        string $selectedMonth,
+        string $view,
+        ?int $selfId,
+        ?int $paymentMethodId = null,
+        ?string $closingDate = null,
+        ?int $closingDay = null,
+        ?int $participantId = null,
+        bool $ensureOccurrences = true,
+    ): array {
         $month = Carbon::createFromFormat('Y-m', $selectedMonth);
         $range = $view === 'invoice'
             ? $this->invoiceCycleService->sourceRangeForInvoiceMonth($month)
@@ -27,7 +35,9 @@ class PurchaseListingService
         $periodStart = $range['start'];
         $periodEnd = $range['end'];
 
-        $this->recurrenceService->ensureOccurrencesForRange($periodStart, $periodEnd);
+        if ($ensureOccurrences) {
+            $this->recurrenceService->ensureOccurrencesForRange($periodStart, $periodEnd);
+        }
 
         $purchases = Purchase::query()
             ->active()
@@ -54,8 +64,13 @@ class PurchaseListingService
             $occurrences = $occurrences->filter(fn (InstallmentOccurrence|RecurrenceOccurrence $occurrence): bool => $this->belongsToInvoice($occurrence, $selectedMonth))->values();
         }
 
+        if ($participantId !== null) {
+            $purchases = $purchases->filter(fn (Purchase $purchase): bool => $this->hasParticipantShare($purchase, $participantId))->values();
+            $occurrences = $occurrences->filter(fn (InstallmentOccurrence|RecurrenceOccurrence $occurrence): bool => $this->hasParticipantShare($occurrence, $participantId))->values();
+        }
+
         $invoiceItems = $view === 'invoice'
-            ? $purchases->map(fn (Purchase $purchase): array => $this->invoiceItem($purchase, $selfId))->concat($occurrences->map(fn (InstallmentOccurrence|RecurrenceOccurrence $occurrence): array => $this->invoiceItem($occurrence, $selfId)))
+            ? $purchases->map(fn (Purchase $purchase): array => $this->invoiceItem($purchase, $selfId, $participantId))->concat($occurrences->map(fn (InstallmentOccurrence|RecurrenceOccurrence $occurrence): array => $this->invoiceItem($occurrence, $selfId, $participantId)))
             : collect();
 
         if ($paymentMethodId !== null) {
@@ -93,8 +108,12 @@ class PurchaseListingService
     }
 
     /** @return array<string, mixed> */
-    public function purchaseData(Purchase $purchase, ?int $selfId): array
+    public function purchaseData(Purchase $purchase, ?int $selfId, ?int $participantId = null): array
     {
+        $allocation = $participantId === null
+            ? null
+            : $purchase->allocations->first(fn ($row): bool => (int) $row->participant_id === $participantId);
+
         return [
             'id' => $purchase->id,
             'type' => 'purchase',
@@ -104,22 +123,29 @@ class PurchaseListingService
             'purchasedAt' => $purchase->purchased_at->toDateString(),
             'description' => $purchase->description,
             'cardName' => $purchase->card_name,
-            'amountCents' => $purchase->amount_cents,
+            'amountCents' => $participantId === null ? $purchase->amount_cents : $this->participantAmount($purchase, $participantId),
             'payer' => $purchase->payer?->name,
-            'participant' => $purchase->allocations->isNotEmpty() ? $purchase->allocations->map(fn ($allocation): ?string => $allocation->participant?->name)->filter()->join(', ') : $purchase->participant?->name,
+            'participant' => $participantId !== null
+                ? ($allocation?->participant?->name ?? $purchase->participant?->name)
+                : ($purchase->allocations->isNotEmpty() ? $purchase->allocations->map(fn ($row): ?string => $row->participant?->name)->filter()->join(', ') : $purchase->participant?->name),
             'paymentMethod' => $purchase->paymentMethod?->name,
-            'category' => $purchase->allocations->isNotEmpty()
+            'category' => $participantId !== null
+                ? ($allocation?->category?->name ?? $purchase->category?->name)
+                : ($purchase->allocations->isNotEmpty()
                 ? $purchase->allocations->firstWhere('participant_id', $selfId)?->category?->name
-                : $purchase->category?->name,
+                : $purchase->category?->name),
         ];
     }
 
     /** @return array<string, mixed> */
-    public function occurrenceData(InstallmentOccurrence|RecurrenceOccurrence $occurrence, ?int $selfId = null): array
+    public function occurrenceData(InstallmentOccurrence|RecurrenceOccurrence $occurrence, ?int $selfId = null, ?int $participantId = null): array
     {
         $isInstallment = $occurrence instanceof InstallmentOccurrence;
         $allocations = $isInstallment ? $occurrence->allocations : collect();
         $selfAllocation = $allocations->first(fn ($allocation): bool => $allocation->participant_id === null || (int) $allocation->participant_id === $selfId);
+        $participantAllocation = $participantId === null
+            ? null
+            : $allocations->first(fn ($allocation): bool => (int) $allocation->participant_id === $participantId);
 
         return [
             'id' => $occurrence->id,
@@ -134,13 +160,17 @@ class PurchaseListingService
             'purchasedAt' => $occurrence->purchased_at->toDateString(),
             'description' => $occurrence->description,
             'cardName' => $occurrence->card_name,
-            'amountCents' => $occurrence->amount_cents,
+            'amountCents' => $participantId === null ? $occurrence->amount_cents : $this->participantAmount($occurrence, $participantId),
             'payer' => $occurrence->payer?->name,
-            'participant' => $allocations->isNotEmpty()
+            'participant' => $participantId !== null
+                ? ($participantAllocation?->participant?->name ?? $occurrence->participant?->name)
+                : ($allocations->isNotEmpty()
                 ? $allocations->map(fn ($allocation): string => $allocation->participant?->name ?? 'Eu')->unique()->join(', ')
-                : $occurrence->participant?->name,
+                : $occurrence->participant?->name),
             'paymentMethod' => $occurrence->paymentMethod?->name,
-            'category' => $allocations->isNotEmpty() ? $selfAllocation?->category?->name : $occurrence->category?->name,
+            'category' => $participantId !== null
+                ? ($participantAllocation?->category?->name ?? $occurrence->category?->name)
+                : ($allocations->isNotEmpty() ? $selfAllocation?->category?->name : $occurrence->category?->name),
             'isAdjusted' => $occurrence->is_adjusted,
         ];
     }
@@ -151,14 +181,16 @@ class PurchaseListingService
     }
 
     /** @return array<string, mixed> */
-    private function invoiceItem(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, ?int $selfId): array
+    private function invoiceItem(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, ?int $selfId, ?int $participantId = null): array
     {
         $details = $this->invoiceDetails($item);
         if ($details === null) {
             $date = $this->billingPeriod->date($item->paymentMethod, $item->purchased_at, $item->due_date);
             $details = ['periodStart' => $date->startOfMonth(), 'periodEnd' => $date->endOfMonth(), 'closingDate' => $date->endOfMonth(), 'dueDate' => null];
         }
-        $data = $item instanceof Purchase ? $this->purchaseData($item, $selfId) : $this->occurrenceData($item, $selfId);
+        $data = $item instanceof Purchase
+            ? $this->purchaseData($item, $selfId, $participantId)
+            : $this->occurrenceData($item, $selfId, $participantId);
 
         return [
             'paymentMethodId' => $item->payment_method_id,
@@ -179,6 +211,26 @@ class PurchaseListingService
         return $item->paymentMethod === null
             ? null
             : $this->invoiceSettings->detailsFor($item->paymentMethod, $item->purchased_at);
+    }
+
+    private function hasParticipantShare(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, int $participantId): bool
+    {
+        if (($item instanceof Purchase || $item instanceof InstallmentOccurrence) && $item->allocations->isNotEmpty()) {
+            return $item->allocations->contains(fn ($allocation): bool => (int) $allocation->participant_id === $participantId);
+        }
+
+        return (int) $item->participant_id === $participantId;
+    }
+
+    private function participantAmount(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, int $participantId): int
+    {
+        if (($item instanceof Purchase || $item instanceof InstallmentOccurrence) && $item->allocations->isNotEmpty()) {
+            $allocation = $item->allocations->first(fn ($row): bool => (int) $row->participant_id === $participantId);
+
+            return (int) $allocation->amount_cents;
+        }
+
+        return (int) $item->amount_cents;
     }
 
     /** @return array{0: Collection<int, array<string, mixed>>, 1: string|null} */

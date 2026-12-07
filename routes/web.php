@@ -11,6 +11,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentOccurrenceController;
+use App\Http\Controllers\MobileAccessController;
+use App\Http\Controllers\MobileAuthenticationController;
+use App\Http\Controllers\MobileOverviewController;
+use App\Http\Controllers\MobilePurchasesController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\PurchaseAllocationController;
@@ -21,6 +25,16 @@ use App\Http\Controllers\RecurrenceOccurrenceController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SpreadsheetImportController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/mobile/login', [MobileAuthenticationController::class, 'create'])->name('mobile.login');
+Route::post('/mobile/login', [MobileAuthenticationController::class, 'store'])->middleware('throttle:8,1')->name('mobile.login.store');
+Route::middleware('mobile.account')->group(function (): void {
+    Route::post('/mobile/logout', [MobileAuthenticationController::class, 'destroy'])->name('mobile.logout');
+    Route::get('/mobile', MobileOverviewController::class)->name('mobile.overview');
+    Route::get('/mobile/compras', MobilePurchasesController::class)->name('mobile.purchases');
+});
+Route::get('/settings/mobile-access', [MobileAccessController::class, 'edit'])->name('settings.mobile-access');
+Route::put('/settings/mobile-access', [MobileAccessController::class, 'update'])->name('settings.mobile-access.update');
 
 Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/application/status', [ApplicationLifecycleController::class, 'status'])->name('application.status');

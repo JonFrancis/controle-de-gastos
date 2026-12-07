@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+class MobileServerModeMiddleware
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! config('mobile.server_mode')) {
+            return $next($request);
+        }
+
+        DB::purge(config('database.default'));
+
+        $path = trim($request->path(), '/');
+
+        if ($this->isPublicPath($path)) {
+            return $next($request);
+        }
+
+        $guard = Auth::guard('web');
+
+        if ($path === 'mobile/login') {
+            if ($guard->check()) {
+                return redirect()->route('mobile.overview');
+            }
+
+            return $this->markPrivate($next($request));
+        }
+
+        if ($path === '') {
+            return redirect()->route($guard->check() ? 'mobile.overview' : 'mobile.login');
+        }
+
+        if (! $guard->check()) {
+            return redirect()->route('mobile.login');
+        }
+
+        if ($path !== 'mobile' && ! str_starts_with($path, 'mobile/')) {
+            return redirect()->route('mobile.overview');
+        }
+
+        return $this->markPrivate($next($request));
+    }
+
+    private function isPublicPath(string $path): bool
+    {
+        return $path === 'up'
+            || $path === 'api/mobile/snapshot'
+            || $path === 'mobile-sw.js'
+            || $path === 'manifest.webmanifest'
+            || $path === 'apple-touch-icon.png'
+            || $path === 'favicon.ico'
+            || str_starts_with($path, 'build/')
+            || str_starts_with($path, 'icons/');
+    }
+
+    private function markPrivate(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
+    }
+}

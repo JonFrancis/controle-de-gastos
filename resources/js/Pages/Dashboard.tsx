@@ -53,6 +53,7 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
         { label: 'Análise', href: urls.analysis, icon: '◎', isActive: false },
         { label: 'Exportações', href: '/exports', icon: '↗', isActive: false },
         { label: 'Configurações', href: '/settings/catalogs', icon: '⚙', isActive: false },
+        { label: 'Acesso pelo celular', href: '/settings/mobile-access', icon: '▣', isActive: false },
     ];
 };
 
