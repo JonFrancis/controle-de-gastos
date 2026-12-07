@@ -10,6 +10,7 @@ const navigationItems = [
     { label: 'Análise', href: '/analysis', icon: '◎' },
     { label: 'Exportações', href: '/exports', icon: '↗' },
     { label: 'Configurações', href: '/settings/catalogs', icon: '⚙' },
+    { label: 'Acesso pelo celular', href: '/settings/mobile-access', icon: '▣' },
 ];
 
 export default function ApplicationLayout({ children }: { children: ReactNode }) {
