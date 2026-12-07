@@ -27,13 +27,14 @@ class MobileAuthenticationController extends Controller
         $validated = $request->validate([
             'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
         $credentials = [
             'username' => Str::lower(trim($validated['username'])),
             'password' => $validated['password'],
         ];
 
-        if (! Auth::guard('web')->attempt($credentials)) {
+        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors(['username' => 'Login ou senha incorretos.'])->onlyInput('username');
         }
 
