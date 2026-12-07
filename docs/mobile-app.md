@@ -11,11 +11,11 @@ Estado confirmado em 07/12/2026. Verifique o serviço e os caminhos antes de qua
 
 ## Dados e sincronização
 
-O aplicativo Windows continua sendo a fonte oficial. O banco de produção fica no perfil de dados do app instalado, atualmente em `%APPDATA%\controle-de-gastos\database\database.sqlite`; o `database/database.sqlite` de um checkout não representa necessariamente os dados reais. O PC cria uma cópia SQLite consistente com `VACUUM INTO` e a envia por HTTPS para `POST /api/mobile/snapshot`, autenticado por token. O servidor substitui sua cópia de leitura após validar o arquivo; não recebe edições financeiras do celular.
+O banco de produção fica no volume `gastos_mobile_data` do Ubuntu Server. O aplicativo Windows instalado abre a interface do servidor em `/desktop/login` pela rede Tailscale. O titular faz alterações financeiras nessa interface; o celular consulta o mesmo banco e continua sem permissão de escrita. O SQLite antigo em `%APPDATA%\controle-de-gastos\database\database.sqlite` foi preservado como cópia histórica e não recebe mais alterações do aplicativo instalado.
 
-A sincronização é **PC → servidor → celular**. O middleware `MobileDataSyncMiddleware` a tenta após gravações bem-sucedidas no PC e ao abrir o painel inicial. Portanto, uma mudança só aparecerá no celular depois que o PC sincronizar; o horário de atualização é exibido nas telas móveis. Se os valores divergirem, confira primeiro esse horário e a base ativa do aplicativo Windows antes de alterar ou migrar bancos. O app móvel não é uma segunda fonte de escrita.
+As alterações feitas no Windows ficam disponíveis no celular imediatamente após a gravação no servidor. O antigo endpoint `POST /api/mobile/snapshot` retorna HTTP 410 depois da migração, impedindo que uma versão antiga do Windows substitua o banco principal por uma cópia local.
 
-No servidor, o SQLite ativo fica no volume `gastos_mobile_data`, montado em `/var/lib/gastos-mobile/mobile.sqlite` dentro do contêiner, no SSD. O volume `gastos_mobile_storage` guarda dados de runtime do Laravel. Cópias diárias do snapshot ficam em `/srv/storage/gastos/backups/`, no HDD montado em `/srv/storage`; dados importantes ainda precisam de uma segunda cópia fora do servidor. Preserve os volumes, o banco, os backups e os arquivos de ambiente durante implantações.
+No servidor, o SQLite ativo fica no volume `gastos_mobile_data`, montado em `/var/lib/gastos-mobile/mobile.sqlite` dentro do contêiner, no SSD. O volume `gastos_mobile_storage` guarda dados de runtime do Laravel. O contêiner cria backups SQLite consistentes diariamente em `/srv/storage/gastos/backups/`, no HDD montado em `/srv/storage`; a cópia de pré-migração também permanece no Windows. Dados importantes ainda precisam de uma segunda cópia atualizada fora do servidor. Preserve os volumes, o banco, os backups e os arquivos de ambiente durante implantações.
 
 ## Telas e contas
 
@@ -36,13 +36,13 @@ Os logins e as senhas do app são configurados no Windows em **Configurações �
 
 O usuário SSH `jonfrancis` **já está no grupo `sudo`**. O acesso por chave SSH funciona; `sudo -n` falha porque o Ubuntu exige a senha em um terminal interativo. Isso não indica falta de privilégio administrativo e não justifica alterar `sudoers`. Nunca peça senha, chave privada ou token no chat. Descubra o endereço atual do servidor pela rede/Tailscale antes de conectar; não dependa de um IP fixo nem do alias `eduterino-server`.
 
-Para uma alteração de código no servidor, use o fluxo SSH do projeto e a cópia de trabalho em `/home/jonfrancis/projects/gastos-mobile`. Transfira apenas os arquivos modificados; preserve `.env.mobile`, volumes e `/srv/storage/gastos/backups/`. Recrie o serviço com `sudo docker compose -f /home/jonfrancis/projects/gastos-mobile/docker-compose.mobile.yaml up -d --build`. Use um prompt seguro para o `sudo`; se não houver prompt interativo disponível ao agente, o usuário pode executar somente esse comando no terminal Ubuntu e informar o resultado, sem enviar a senha. Não migre o banco oficial do Windows nem substitua a cópia móvel sem um plano de preservação de dados.
+Para uma alteração de código no servidor, use o fluxo SSH do projeto e a cópia de trabalho em `/home/jonfrancis/projects/gastos-mobile`. Transfira apenas os arquivos modificados; preserve `.env.mobile`, volumes e `/srv/storage/gastos/backups/`. Recrie o serviço com `sudo docker compose -f /home/jonfrancis/projects/gastos-mobile/docker-compose.mobile.yaml up -d --build`. Use um prompt seguro para o `sudo`. Antes de alterar o volume principal, crie um backup consistente com `VACUUM INTO`; `docker/mobile/deploy-primary.sh` faz esse backup antes da reconstrução. Não restaure o antigo banco do Windows sobre o banco principal do servidor.
 
 Após implantar, confira `docker compose ps`/healthcheck, `tailscale serve status`, HTTP 200 em `/mobile/login`, os assets novos e uma tela autenticada. Em 07/12/2026, o login retornava HTTP 200, o Serve apontava `:10000` para `127.0.0.1:8088`, e as telas novas estavam publicadas. Revalide esses sinais em cada mudança; não trate esta data como prova de saúde futura.
 
 ## Arquivos sensíveis e limites
 
-- `.env.mobile` fica somente no servidor, com permissões restritas. O token de sincronização do PC fica em arquivo local, e o servidor guarda apenas seu hash. Esses segredos não entram no Git nem em mensagens.
-- O middleware de modo servidor restringe as rotas públicas à interface móvel, aos recursos estáticos e ao endpoint de sincronização autenticado.
+- `.env.mobile` fica somente no servidor, com permissões restritas. O token antigo de sincronização não concede mais acesso de gravação ao banco. Esses segredos não entram no Git nem em mensagens.
+- O servidor exige a conta do titular para as rotas do aplicativo Windows. Contas de participantes acessam apenas as telas móveis. O Tailscale restringe a conexão à rede privada.
 - A disponibilidade fora de casa depende de o Ubuntu Server estar ligado, o serviço estar saudável e o Tailscale estar conectado no celular.
 - A auditoria Electron no CI tem uma exceção específica, autorizada em 07/12/2026, para `GHSA-c6wh-w8c3-cv3g` em dependências de empacotamento. `nativephp/electron/audit-allowlist.mjs` continua rejeitando outros alertas. Reavalie e remova a exceção quando houver atualização compatível do empacotador.
