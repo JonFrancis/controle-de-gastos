@@ -12,6 +12,7 @@ use App\Services\BalanceService;
 use App\Services\InstallmentCatalogService;
 use App\Services\InstallmentService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,8 +23,9 @@ class InstallmentController extends Controller
         return Inertia::render('Installments/Create', $catalogs->all());
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $focusOccurrenceId = $request->integer('occurrence') ?: null;
         $selfId = (int) Participant::query()->where('is_default', true)->value('id');
         $installments = Installment::query()
             ->with(['payer:id,name', 'participant:id,name', 'paymentMethod:id,name,type,closing_day', 'category:id,name', 'occurrences' => fn ($query) => $query->orderBy('installment_number'), 'occurrences.allocations.participant:id,name', 'occurrences.allocations.category:id,name'])
@@ -50,12 +52,15 @@ class InstallmentController extends Controller
                         ? $allocations->map(fn ($allocation): string => $allocation->participant?->name ?? 'Eu')->unique()->join(', ')
                         : $installment->participant?->name,
                     'paymentMethod' => $installment->paymentMethod?->name,
+                    'paymentMethodType' => $installment->paymentMethod?->type,
                     'category' => $allocations->isNotEmpty() ? $selfAllocation?->category?->name : $installment->category?->name,
                     'archivedAt' => $installment->archived_at?->toIso8601String(),
                     'occurrences' => $installment->occurrences->map(fn ($occurrence): array => [
                         'id' => $occurrence->id,
                         'number' => $occurrence->installment_number,
                         'purchasedAt' => $occurrence->purchased_at->toDateString(),
+                        'dueDate' => $occurrence->due_date?->toDateString(),
+                        'paidToBankAt' => $occurrence->paid_to_bank_at?->toIso8601String(),
                         'amountCents' => $occurrence->amount_cents,
                         'isAdjusted' => $occurrence->is_adjusted,
                         'archivedAt' => $occurrence->archived_at?->toIso8601String(),
@@ -65,6 +70,7 @@ class InstallmentController extends Controller
 
         return Inertia::render('Installments/Index', [
             'installments' => $installments,
+            'focusOccurrenceId' => $focusOccurrenceId,
             'flash' => ['success' => session('success')],
         ]);
     }

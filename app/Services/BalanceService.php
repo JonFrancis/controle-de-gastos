@@ -63,6 +63,7 @@ use Illuminate\Validation\ValidationException;
  *     receivedAt: string,
  *     amountCents: int,
  *     appliedCents: int,
+ *     otherAppliedCents: int,
  *     creditCents: int,
  *     note: string|null,
  *     manual: bool
@@ -72,6 +73,7 @@ class BalanceService
 {
     public function __construct(
         private readonly PaymentMethodInvoiceSettingService $invoiceSettings,
+        private readonly BillingPeriodService $billingPeriod,
         private readonly RecurrenceService $recurrenceService,
     ) {}
 
@@ -182,10 +184,12 @@ class BalanceService
     }
 
     /** @param list<array{source_type: string, source_id: int, amount_cents: int}> $applications */
-    public function replaceManualApplications(Receipt $receipt, array $applications, bool $billingOnly = true): void
+    public function replaceManualApplications(Receipt $receipt, array $applications, bool $billingOnly = true, ?CarbonInterface $billingMonth = null): void
     {
-        $debts = ($billingOnly ? $this->billableDebtItems() : $this->debtItems())->keyBy('key');
+        $debts = ($billingOnly ? ($billingMonth === null ? $this->billableDebtItems() : $this->debtItemsForBillingMonth($billingMonth)) : $this->debtItems())->keyBy('key');
         $activeApplications = $receipt->applications()->get();
+        $existingKeys = $activeApplications->map(fn (ReceiptApplication $application): string => $application->source_type.':'.$application->source_id);
+        $debts = $debts->union($this->billableDebtItems()->filter(fn (array $debt): bool => $existingKeys->contains($debt['key']))->keyBy('key'));
         $total = 0;
         $keys = [];
 
@@ -243,7 +247,7 @@ class BalanceService
         $billingMonth = CarbonImmutable::instance($month);
         $selfId = $this->selfId();
         $rows = $this->expenseRowsForBillingMonth($billingMonth);
-        $applications = $this->applicationsUntil(CarbonImmutable::now());
+        $applications = $this->applicationsUntil(CarbonImmutable::today(), $rows->pluck('key')->flip());
 
         return [
             'ownConsumptionCents' => (int) $rows->filter(fn (array $row): bool => $row['participant_id'] === $selfId)->sum('amount_cents'),
@@ -278,13 +282,14 @@ class BalanceService
     {
         $billingMonth = CarbonImmutable::instance($month);
         $selfId = $this->selfId();
+        $rows = $this->expenseRowsForBillingMonth($billingMonth);
 
         return $this->participantBalancesFromRows(
-            $this->expenseRowsForBillingMonth($billingMonth),
-            CarbonImmutable::now(),
+            $rows,
+            CarbonImmutable::today(),
             null,
             $selfId,
-            $this->billableDebtItems()->pluck('key')->flip(),
+            $rows->pluck('key')->flip(),
         );
     }
 
@@ -359,14 +364,20 @@ class BalanceService
 
         if ($applicationKeys !== null) {
             $query->whereHas('applications', function (Builder $query) use ($applicationKeys): void {
+                $query->whereNull('superseded_at');
                 $this->whereApplicationKeys($query, $applicationKeys);
             });
         }
 
         return $query->with(['participant:id,name', 'applications' => function (HasMany $query): void {
             $query->whereNull('superseded_at');
-        }])->orderByDesc('received_at')->orderByDesc('id')->get()->map(function (Receipt $receipt): array {
-            $appliedCents = (int) $receipt->applications->sum('amount_cents');
+        }])->orderByDesc('received_at')->orderByDesc('id')->get()->map(function (Receipt $receipt) use ($applicationKeys): array {
+            $totalAppliedCents = (int) $receipt->applications->sum('amount_cents');
+            $appliedCents = $applicationKeys === null
+                ? $totalAppliedCents
+                : (int) $receipt->applications
+                    ->filter(fn (ReceiptApplication $application): bool => $applicationKeys->has($application->source_type.':'.$application->source_id))
+                    ->sum('amount_cents');
 
             return [
                 'id' => $receipt->id,
@@ -375,11 +386,20 @@ class BalanceService
                 'receivedAt' => $receipt->received_at->toDateString(),
                 'amountCents' => $receipt->amount_cents,
                 'appliedCents' => $appliedCents,
-                'creditCents' => max(0, $receipt->amount_cents - $appliedCents),
+                'otherAppliedCents' => max(0, $totalAppliedCents - $appliedCents),
+                'creditCents' => max(0, $receipt->amount_cents - $totalAppliedCents),
                 'note' => $receipt->note,
                 'manual' => $receipt->is_manually_adjusted,
             ];
         })->all();
+    }
+
+    /** @return list<ReceiptRow> */
+    public function receiptsForBillingMonth(CarbonInterface $month): array
+    {
+        $applicationKeys = $this->debtItemsForBillingMonth($month)->pluck('key')->flip();
+
+        return $this->receipts(CarbonImmutable::today(), $applicationKeys);
     }
 
     /**
@@ -526,14 +546,7 @@ class BalanceService
 
     private function belongsToInvoice(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item, string $selectedMonth): bool
     {
-        if ($item->paymentMethod?->type === PaymentMethod::TYPE_LOAN) {
-            return $item->due_date?->format('Y-m') === $selectedMonth;
-        }
-
-        $details = $this->invoiceSettings->detailsFor($item->paymentMethod, $item->purchased_at);
-
-        return $details !== null
-            && ($details['dueDate'] ?? $details['closingDate'])->format('Y-m') === $selectedMonth;
+        return $this->billingPeriod->date($item->paymentMethod, $item->purchased_at, $item->due_date)?->format('Y-m') === $selectedMonth;
     }
 
     /** @return Collection<string, int> */
@@ -623,7 +636,7 @@ class BalanceService
 
     private function isBillableDebt(array $row): bool
     {
-        return in_array($row['payment_method_type'], [PaymentMethod::TYPE_CREDIT, PaymentMethod::TYPE_LOAN], true);
+        return $row['payment_method_type'] !== null;
     }
 
     private function dueDate(Purchase|InstallmentOccurrence|RecurrenceOccurrence $item): ?CarbonInterface

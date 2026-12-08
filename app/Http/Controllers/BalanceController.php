@@ -15,7 +15,7 @@ class BalanceController extends Controller
         $selectedMonth = $this->validMonth($request->query('month'));
         $until = Carbon::createFromFormat('!Y-m', $selectedMonth)->endOfMonth();
         $month = Carbon::createFromFormat('!Y-m', $selectedMonth);
-        $view = $request->query('view') === 'invoice' ? 'invoice' : 'calendar';
+        $view = $request->query('view') === 'calendar' ? 'calendar' : 'invoice';
 
         return Inertia::render('Balances/Index', [
             'selectedMonth' => $selectedMonth,
@@ -23,7 +23,7 @@ class BalanceController extends Controller
             'summary' => $view === 'invoice' ? $service->summaryForBillingMonth($month) : $service->summary($until, $month->startOfMonth()),
             'participants' => $view === 'invoice' ? $service->participantBalancesForBillingMonth($month) : $service->participantBalances($until, $month->startOfMonth()),
             'receipts' => $view === 'invoice'
-                ? $service->receipts(Carbon::today())
+                ? $service->receiptsForBillingMonth($month)
                 : $service->receipts($until),
             'navigationBases' => [
                 'overview' => route('dashboard', [], false),

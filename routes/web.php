@@ -5,11 +5,16 @@ use App\Http\Controllers\ApplicationLifecycleController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BalanceController;
+use App\Http\Controllers\CardInvoicePaymentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentOccurrenceController;
+use App\Http\Controllers\MobileAccessController;
+use App\Http\Controllers\MobileAuthenticationController;
+use App\Http\Controllers\MobileOverviewController;
+use App\Http\Controllers\MobilePurchasesController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\PurchaseAllocationController;
@@ -19,9 +24,36 @@ use App\Http\Controllers\RecurrenceController;
 use App\Http\Controllers\RecurrenceOccurrenceController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SpreadsheetImportController;
+use App\Http\Controllers\TripsController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/mobile/login', [MobileAuthenticationController::class, 'create'])->name('mobile.login');
+Route::post('/mobile/login', [MobileAuthenticationController::class, 'store'])->middleware('throttle:8,1')->name('mobile.login.store');
+Route::middleware('mobile.account')->group(function (): void {
+    Route::post('/mobile/logout', [MobileAuthenticationController::class, 'destroy'])->name('mobile.logout');
+    Route::get('/mobile', MobileOverviewController::class)->name('mobile.overview');
+    Route::get('/mobile/compras', MobilePurchasesController::class)->name('mobile.purchases');
+    Route::get('/mobile/viagens', [TripsController::class, 'index'])->name('mobile.trips.index');
+    Route::post('/mobile/viagens', [TripsController::class, 'store'])->name('mobile.trips.store');
+    Route::delete('/mobile/viagens/{trip}', [TripsController::class, 'destroy'])->name('mobile.trips.destroy');
+    Route::post('/mobile/viagens/{trip}/expenses', [TripsController::class, 'storeExpense'])->name('mobile.trips.expenses.store');
+    Route::delete('/mobile/viagens/{trip}/expenses/{expense}', [TripsController::class, 'destroyExpense'])
+        ->scopeBindings()
+        ->name('mobile.trips.expenses.destroy');
+});
+Route::get('/settings/mobile-access', [MobileAccessController::class, 'edit'])->name('settings.mobile-access');
+Route::put('/settings/mobile-access', [MobileAccessController::class, 'update'])->name('settings.mobile-access.update');
+
 Route::get('/', DashboardController::class)->name('dashboard');
+Route::get('/trips', [TripsController::class, 'index'])->name('trips.index');
+Route::post('/trips', [TripsController::class, 'store'])->name('trips.store');
+Route::delete('/trips/{trip}', [TripsController::class, 'destroy'])->name('trips.destroy');
+Route::post('/trips/{trip}/expenses', [TripsController::class, 'storeExpense'])->name('trips.expenses.store');
+Route::delete('/trips/{trip}/expenses/{expense}', [TripsController::class, 'destroyExpense'])
+    ->scopeBindings()
+    ->name('trips.expenses.destroy');
+Route::get('/desktop/login', [MobileAuthenticationController::class, 'create'])->name('desktop.login');
+Route::post('/desktop/login', [MobileAuthenticationController::class, 'store'])->middleware('throttle:8,1')->name('desktop.login.store');
 Route::get('/application/status', [ApplicationLifecycleController::class, 'status'])->name('application.status');
 Route::post('/application/shutdown', [ApplicationLifecycleController::class, 'shutdown'])->name('application.shutdown');
 Route::get('/analysis', AnalysisController::class)->name('analysis');
@@ -58,6 +90,9 @@ Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->nam
 Route::get('/purchases/create', [PurchaseController::class, 'create'])->name('purchases.create');
 Route::get('/purchases/create/simple', [PurchaseController::class, 'createSimple'])->name('purchases.create.simple');
 Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+Route::patch('/card-invoices/{month}/payment-methods/{paymentMethod}/cycles/{closingDate}', [CardInvoicePaymentController::class, 'update'])
+    ->where(['month' => '\\d{4}-\\d{2}', 'paymentMethod' => '\\d+', 'closingDate' => '\\d{4}-\\d{2}-\\d{2}'])
+    ->name('card-invoices.payment.update');
 Route::post('/purchases', [PurchaseController::class, 'store'])->name('purchases.store');
 Route::get('/purchases/{purchase}/edit', [PurchaseController::class, 'edit'])->name('purchases.edit');
 Route::patch('/purchases/{purchase}', [PurchaseController::class, 'update'])->name('purchases.update');
@@ -75,6 +110,7 @@ Route::patch('/installments/{installment}/archive', [InstallmentController::clas
 Route::delete('/installments/{installment}', [InstallmentController::class, 'destroy'])->name('installments.destroy');
 Route::get('/installment-occurrences/{installmentOccurrence}/edit', [InstallmentOccurrenceController::class, 'edit'])->name('installment-occurrences.edit');
 Route::patch('/installment-occurrences/{installmentOccurrence}', [InstallmentOccurrenceController::class, 'update'])->name('installment-occurrences.update');
+Route::patch('/installment-occurrences/{installmentOccurrence}/bank-payment', [InstallmentOccurrenceController::class, 'updateBankPaymentStatus'])->name('installment-occurrences.bank-payment.update');
 Route::get('/recurrences', [RecurrenceController::class, 'index'])->name('recurrences.index');
 Route::get('/recurrences/create', [RecurrenceController::class, 'create'])->name('recurrences.create');
 Route::post('/recurrences', [RecurrenceController::class, 'store'])->name('recurrences.store');

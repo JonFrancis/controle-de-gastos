@@ -36,7 +36,7 @@ export function dashboardCategoryIdForResponse(localCategoryId: number | null, r
 }
 
 export function dashboardMonthUrl(overviewBaseUrl: string, month: string, view: DashboardView, categoryId: number | null, tab: 'overview' | 'personal' = 'overview'): string {
-    const params = new URLSearchParams({ month, view });
+    const params = new URLSearchParams({ month, view: 'invoice' });
 
     if (tab === 'personal') {
         params.set('tab', tab);
@@ -59,14 +59,14 @@ export function visitDashboardMonth(router: DashboardRouter, overviewBaseUrl: st
 }
 
 export function dashboardNavigationUrls(bases: DashboardNavigationBases, month: string, view: DashboardView, categoryId: number | null = null): DashboardNavigationUrls {
-    const params = new URLSearchParams({ month, view });
+    const params = new URLSearchParams({ month, view: 'invoice' });
 
     return {
         balances: `${bases.balances}?${params.toString()}`,
         analysis: `${bases.analysis}?${params.toString()}`,
         analysisSalary: `${bases.analysis}?${params.toString()}#salary`,
         purchasesInvoice: `${bases.purchases}?month=${encodeURIComponent(month)}&view=invoice`,
-        purchasesCalendar: `${bases.purchases}?month=${encodeURIComponent(month)}&view=calendar`,
+        purchasesCalendar: `${bases.purchases}?month=${encodeURIComponent(month)}&view=invoice`,
         overview: dashboardMonthUrl(bases.overview, month, view, categoryId),
         receipt: `${bases.receipt}?month=${encodeURIComponent(month)}`,
         purchaseCreate: bases.purchaseCreate,

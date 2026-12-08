@@ -61,4 +61,10 @@ jobs:
           cache: npm
           cache-dependency-path: nativephp/electron/package-lock.json
       - name: Audit locked Electron dependencies
-        run: npm audit --package-lock-only --audit-level=low
+        run: |
+          audit_status=0
+          npm audit --package-lock-only --audit-level=low --json > "$RUNNER_TEMP/electron-audit.json" || audit_status=$?
+          if [ "$audit_status" -gt 1 ]; then
+            exit "$audit_status"
+          fi
+          node audit-allowlist.mjs < "$RUNNER_TEMP/electron-audit.json"

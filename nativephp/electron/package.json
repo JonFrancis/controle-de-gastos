@@ -1,6 +1,6 @@
 {
     "name": "controle-de-gastos",
-    "version": "1.0.3",
+    "version": "1.0.6",
     "description": "Controle de Gastos local",
     "main": "./out/main/index.js",
     "author": "Controle de Gastos",

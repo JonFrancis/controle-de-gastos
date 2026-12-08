@@ -6,7 +6,7 @@ import { balanceNavigationUrls, visitBalanceMonth, type BalanceNavigationBases }
 type Summary = { ownConsumptionCents: number; paidForOthersCents: number; owedToOthersCents: number };
 type Item = { key: string; source_type: string; source_id: number; description: string; purchased_at: string; due_date: string | null; amount_cents: number; applied_cents: number; outstanding_cents: number; payment_method_type: string | null };
 type ParticipantBalance = { id: number; name: string; receivableCents: number; payableCents: number; netCents: number; creditCents: number; receivableItems: Item[]; payableItems: Item[] };
-type Receipt = { id: number; participant: string; receivedAt: string; amountCents: number; appliedCents: number; creditCents: number; note: string | null; manual: boolean };
+type Receipt = { id: number; participant: string; receivedAt: string; amountCents: number; appliedCents: number; otherAppliedCents: number; creditCents: number; note: string | null; manual: boolean };
 
 type Props = {
     selectedMonth: string;
@@ -62,15 +62,15 @@ export default function Balances({ selectedMonth, view, summary, participants, r
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <Link href={navigationUrls.receipt} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950">Registrar recebimento</Link>
-                            <label htmlFor="balances-month" className="sr-only">{view === 'invoice' ? 'Mês de vencimento' : 'Mês-calendário'}</label>
+                            <label htmlFor="balances-month" className="sr-only">{view === 'invoice' ? 'Mês de cobrança' : 'Mês-calendário'}</label>
                             <input id="balances-month" type="month" value={month} disabled={isLoading} onChange={(event) => loadMonth(event.target.value)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60" />
                             {isLoading && <span role="status" className="text-xs text-slate-400">Atualizando…</span>}
                         </div>
                     </header>
                     {loadError && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200"><span>Não foi possível carregar o mês selecionado.</span><button type="button" onClick={() => loadMonth(month)} className="font-semibold text-rose-100 underline underline-offset-2">Tentar novamente</button></div>}
                     <nav className="mt-5 flex flex-wrap gap-2" aria-label="Modo de saldos">
-                        <Link href={navigationUrls.calendar} className={`rounded-xl px-4 py-2 text-sm ${view === 'calendar' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês-calendário</Link>
-                        <Link href={navigationUrls.invoice} className={`rounded-xl px-4 py-2 text-sm ${view === 'invoice' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês de vencimento</Link>
+
+                        <Link href={navigationUrls.invoice} className={`rounded-xl px-4 py-2 text-sm ${view === 'invoice' ? 'bg-emerald-400 font-semibold text-slate-950' : 'border border-white/10 text-slate-300'}`}>Mês de cobrança</Link>
                     </nav>
                     {flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}
                     <section className="mt-8 grid gap-4 md:grid-cols-3">
@@ -96,7 +96,7 @@ export default function Balances({ selectedMonth, view, summary, participants, r
                         </div>
                         <div className="mt-5 flex flex-col gap-3">
                             {receipts.length === 0 && <p className="rounded-2xl border border-dashed border-white/10 px-5 py-8 text-center text-sm text-slate-500">Nenhum recebimento registrado.</p>}
-                            {receipts.map((receipt) => <div key={receipt.id} className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium text-slate-200">{receipt.participant} · {formatDate(receipt.receivedAt)}</p><p className="mt-1 text-xs text-slate-500">{receipt.note ?? 'Sem observação'} · recebido {formatMoney(receipt.amountCents)} · aplicado {formatMoney(receipt.appliedCents)}{receipt.creditCents > 0 ? ` · crédito ${formatMoney(receipt.creditCents)}` : ''}</p></div><div className="flex items-center gap-4"><Link href={`/receipts/${receipt.id}/edit?month=${month}&view=${view}`} className="text-xs font-semibold text-emerald-300">Ajustar aplicação</Link><Form action={`/receipts/${receipt.id}?month=${month}&view=${view}`} method="delete" onBefore={() => window.confirm(`Excluir permanentemente o recebimento de ${receipt.participant} em ${formatDate(receipt.receivedAt)} no valor de ${formatMoney(receipt.amountCents)}? As aplicações serão removidas e os saldos recalculados.`)}><button type="submit" className="text-xs font-semibold text-rose-300">Excluir</button></Form></div></div>)}
+                            {receipts.map((receipt) => <div key={receipt.id} className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium text-slate-200">{receipt.participant} · {formatDate(receipt.receivedAt)}</p><p className="mt-1 text-xs text-slate-500">{receipt.note ?? 'Sem observação'} · recebido {formatMoney(receipt.amountCents)} · {view === 'invoice' ? 'aplicado nesta fatura' : 'aplicado'} {formatMoney(receipt.appliedCents)}{receipt.otherAppliedCents > 0 ? ` · aplicado em outras faturas ${formatMoney(receipt.otherAppliedCents)}` : ''}{receipt.creditCents > 0 ? ` · crédito disponível ${formatMoney(receipt.creditCents)}` : ''}</p></div><div className="flex items-center gap-4"><Link href={`/receipts/${receipt.id}/edit?month=${month}&view=${view}`} className="text-xs font-semibold text-emerald-300">Ajustar aplicação</Link><Form action={`/receipts/${receipt.id}?month=${month}&view=${view}`} method="delete" onBefore={() => window.confirm(`Excluir permanentemente o recebimento de ${receipt.participant} em ${formatDate(receipt.receivedAt)} no valor de ${formatMoney(receipt.amountCents)}? As aplicações serão removidas e os saldos recalculados.`)}><button type="submit" className="text-xs font-semibold text-rose-300">Excluir</button></Form></div></div>)}
                         </div>
                     </section>
                 </div>

@@ -10,6 +10,7 @@ export type PurchaseNavigationBases = {
     overview: string;
     purchases: string;
     create: string;
+    installments: string;
 };
 
 export type PurchaseNavigationUrls = {
@@ -54,13 +55,19 @@ export function purchaseNavigationUrl(purchasesBaseUrl: string, month: string, v
     return `${purchasesBaseUrl}?${new URLSearchParams(stringifyQuery(query)).toString()}`;
 }
 
+export function installmentOccurrenceUrl(installmentsBaseUrl: string, occurrenceId: number): string {
+    const query = new URLSearchParams({ occurrence: String(occurrenceId) });
+
+    return `${installmentsBaseUrl}?${query.toString()}#installment-occurrence-${occurrenceId}`;
+}
+
 export function purchaseNavigationUrls(bases: PurchaseNavigationBases, month: string, view: PurchaseView, invoiceContext: InvoiceContext | null = null): PurchaseNavigationUrls {
-    const overviewQuery = new URLSearchParams({ month, view });
+    const overviewQuery = new URLSearchParams({ month, view: 'invoice' });
 
     return {
         overview: `${bases.overview}?${overviewQuery.toString()}`,
         create: bases.create,
-        calendar: purchaseNavigationUrl(bases.purchases, month, 'calendar'),
+        calendar: purchaseNavigationUrl(bases.purchases, month, 'invoice'),
         invoice: purchaseNavigationUrl(bases.purchases, month, 'invoice', invoiceContext),
     };
 }

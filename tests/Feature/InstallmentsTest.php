@@ -82,6 +82,183 @@ class InstallmentsTest extends TestCase
         $this->assertSame('2026-11-25', $occurrence->fresh()->due_date->toDateString());
     }
 
+    public function test_bank_loan_installment_payment_is_independent_reversible_and_audited(): void
+    {
+        $this->withoutVite();
+        $this->travelTo('2026-10-01 12:00:00');
+        $self = Participant::query()->where('is_default', true)->firstOrFail();
+        $person = Participant::create(['name' => 'Pessoa devedora']);
+        $loan = PaymentMethod::create(['name' => 'Empréstimo direto', 'type' => PaymentMethod::TYPE_LOAN]);
+        $installment = Installment::create([
+            'start_date' => '2026-10-01',
+            'due_date' => '2026-10-20',
+            'description' => 'Empréstimo para pessoa',
+            'total_cents' => 20000,
+            'installment_count' => 2,
+            'payer_id' => $self->id,
+            'participant_id' => $person->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $firstOccurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-10-01',
+            'due_date' => '2026-10-20',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payer_id' => $self->id,
+            'participant_id' => $person->id,
+            'payment_method_id' => $loan->id,
+        ]);
+        $secondOccurrence = $installment->occurrences()->create([
+            'installment_number' => 2,
+            'purchased_at' => '2026-11-01',
+            'due_date' => '2026-11-20',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payer_id' => $self->id,
+            'participant_id' => $person->id,
+            'payment_method_id' => $loan->id,
+        ]);
+
+        $this->patch("/installment-occurrences/{$firstOccurrence->id}/bank-payment", ['paid' => true])->assertRedirect('/installments');
+
+        $paidAt = $firstOccurrence->fresh()->paid_to_bank_at;
+        $this->assertNotNull($paidAt);
+        $this->assertNull($secondOccurrence->fresh()->paid_to_bank_at);
+        $this->assertDatabaseCount('receipts', 0);
+        $this->assertDatabaseCount('receipt_applications', 0);
+        $this->get('/installments')->assertInertia(fn (Assert $page) => $page
+            ->where('installments.0.occurrences.0.paidToBankAt', $paidAt->toIso8601String())
+            ->where('installments.0.occurrences.1.paidToBankAt', null));
+
+        $this->patch("/installment-occurrences/{$firstOccurrence->id}/bank-payment", ['paid' => false])->assertRedirect('/installments');
+
+        $this->assertNull($firstOccurrence->fresh()->paid_to_bank_at);
+        $this->assertModelExists($firstOccurrence);
+        $this->assertSame(2, AuditLog::query()->where('auditable_type', InstallmentOccurrence::class)->where('action', AuditLog::ACTION_UPDATE)->count());
+        $this->assertDatabaseCount('receipts', 0);
+        $this->assertDatabaseCount('receipt_applications', 0);
+    }
+
+    public function test_bank_payment_status_cannot_be_applied_to_a_card_installment(): void
+    {
+        $creditCard = PaymentMethod::create(['name' => 'Cartão', 'type' => PaymentMethod::TYPE_CREDIT, 'closing_day' => 10]);
+        $installment = Installment::create([
+            'start_date' => '2026-10-01',
+            'description' => 'Compra parcelada no cartão',
+            'total_cents' => 10000,
+            'installment_count' => 1,
+            'payment_method_id' => $creditCard->id,
+        ]);
+        $occurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-10-01',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payment_method_id' => $creditCard->id,
+        ]);
+
+        $this->patch("/installment-occurrences/{$occurrence->id}/bank-payment", ['paid' => true])->assertNotFound();
+
+        $this->assertNull($occurrence->fresh()->paid_to_bank_at);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_bank_payment_status_rejects_a_non_boolean_value_without_audit_or_change(): void
+    {
+        $loan = PaymentMethod::create(['name' => 'Empréstimo direto', 'type' => PaymentMethod::TYPE_LOAN]);
+        $installment = Installment::create([
+            'start_date' => '2026-10-01',
+            'due_date' => '2026-10-20',
+            'description' => 'Parcela do banco',
+            'total_cents' => 10000,
+            'installment_count' => 1,
+            'payment_method_id' => $loan->id,
+        ]);
+        $occurrence = $installment->occurrences()->create([
+            'installment_number' => 1,
+            'purchased_at' => '2026-10-01',
+            'due_date' => '2026-10-20',
+            'description' => $installment->description,
+            'amount_cents' => 10000,
+            'payment_method_id' => $loan->id,
+        ]);
+
+        $this->from('/installments')->patch("/installment-occurrences/{$occurrence->id}/bank-payment", ['paid' => 'sim'])
+            ->assertRedirect('/installments')
+            ->assertSessionHasErrors('paid');
+
+        $this->assertNull($occurrence->fresh()->paid_to_bank_at);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_new_bank_loan_uses_first_repayment_date_and_restores_the_day_after_february(): void
+    {
+        $this->withoutVite();
+        $self = Participant::query()->where('is_default', true)->firstOrFail();
+        $person = Participant::create(['name' => 'Pessoa']);
+        $loan = PaymentMethod::create(['name' => 'Banco', 'type' => PaymentMethod::TYPE_LOAN]);
+
+        $this->post('/installments', [
+            'start_date' => '2027-01-31',
+            'description' => 'Empréstimo direto do banco',
+            'total' => '100,00',
+            'installment_count' => 3,
+            'payer_id' => $self->id,
+            'participant_id' => $person->id,
+            'payment_method_id' => $loan->id,
+        ])->assertRedirect('/installments')->assertSessionHasNoErrors();
+
+        $installment = Installment::query()->latest('id')->firstOrFail();
+        $this->assertSame('2027-01-31', $installment->due_date->toDateString());
+        $this->assertSame(['2027-01-31', '2027-02-28', '2027-03-31'], $installment->occurrences()->orderBy('installment_number')->pluck('due_date')->map(fn ($date) => $date->toDateString())->all());
+        $this->assertSame([3333, 3333, 3334], $installment->occurrences()->orderBy('installment_number')->pluck('amount_cents')->all());
+        $this->get('/balances?month=2027-02')->assertInertia(fn (Assert $page) => $page->where('participants.0.receivableCents', 3333));
+    }
+
+    public function test_legacy_loan_method_is_reclassified_without_moving_existing_installments(): void
+    {
+        $this->withoutVite();
+        $self = Participant::query()->where('is_default', true)->firstOrFail();
+        $person = Participant::create(['name' => 'Pessoa']);
+        $method = PaymentMethod::create(['name' => 'Empréstimo', 'type' => PaymentMethod::TYPE_DEBIT]);
+        $installment = Installment::create([
+            'start_date' => '2026-10-09', 'description' => 'Empréstimo antigo',
+            'total_cents' => 216000, 'installment_count' => 2,
+            'payer_id' => $self->id, 'participant_id' => $person->id,
+            'payment_method_id' => $method->id,
+        ]);
+        foreach (['2026-10-09', '2026-11-09'] as $number => $date) {
+            $installment->occurrences()->create([
+                'installment_number' => $number + 1, 'purchased_at' => $date,
+                'description' => 'Empréstimo antigo', 'amount_cents' => 108000,
+                'payer_id' => $self->id, 'participant_id' => $person->id,
+                'payment_method_id' => $method->id,
+            ]);
+        }
+        $firstOccurrence = $installment->occurrences()->where('installment_number', 1)->firstOrFail();
+        $allocation = InstallmentAllocation::create([
+            'installment_occurrence_id' => $firstOccurrence->id,
+            'participant_id' => $person->id,
+            'amount_cents' => 108000,
+        ]);
+        $receipt = Receipt::create(['participant_id' => $person->id, 'received_at' => '2026-10-09', 'amount_cents' => 10000]);
+        ReceiptApplication::create([
+            'receipt_id' => $receipt->id, 'source_type' => 'installment_allocation',
+            'source_id' => $allocation->id, 'amount_cents' => 10000, 'source' => 'manual',
+        ]);
+
+        $migration = require base_path('database/migrations/2026_12_04_010003_classify_legacy_loan_payment_method.php');
+        $migration->up();
+
+        $this->assertSame(PaymentMethod::TYPE_LOAN, $method->fresh()->type);
+        $this->assertSame('2026-10-09', $installment->fresh()->due_date->toDateString());
+        $this->assertSame(['2026-10-09', '2026-11-09'], $installment->occurrences()->orderBy('installment_number')->pluck('due_date')->map(fn ($date) => $date->toDateString())->all());
+        $this->assertSame([108000, 108000], $installment->occurrences()->orderBy('installment_number')->pluck('amount_cents')->all());
+        $this->assertDatabaseHas('receipt_applications', ['receipt_id' => $receipt->id, 'source_id' => $allocation->id, 'amount_cents' => 10000, 'superseded_at' => null]);
+        $this->get('/balances?month=2026-11')->assertInertia(fn (Assert $page) => $page->where('participants.0.receivableCents', 108000));
+    }
+
     public function test_legacy_loan_installment_occurrence_exposes_and_persists_a_missing_due_date(): void
     {
         $loan = PaymentMethod::create(['name' => 'Empréstimo legado', 'type' => PaymentMethod::TYPE_LOAN]);

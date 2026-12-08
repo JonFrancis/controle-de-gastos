@@ -58,7 +58,7 @@ test('composes monthly balance links from the controller-provided bases', () => 
     assert.deepEqual(balanceNavigationUrls(bases, '2026-11', 'invoice'), {
         overview: '/custom-dashboard?month=2026-11&view=invoice',
         receipt: '/custom-receipts/create?month=2026-11',
-        calendar: '/custom-balances?month=2026-11&view=calendar',
+        calendar: '/custom-balances?month=2026-11&view=invoice',
         invoice: '/custom-balances?month=2026-11&view=invoice',
     });
 });

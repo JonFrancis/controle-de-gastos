@@ -1,0 +1,44 @@
+FROM php:8.4-cli-bookworm AS php-dependencies
+
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip libicu-dev libonig-dev libsqlite3-dev libzip-dev \
+    && docker-php-ext-install intl mbstring zip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+WORKDIR /var/www/app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader --no-scripts
+
+FROM node:24-bookworm AS frontend
+WORKDIR /var/www/app
+RUN corepack enable && corepack prepare pnpm@11.25.0 --activate
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
+COPY resources ./resources
+COPY vite.config.js tsconfig.json ./
+COPY public ./public
+RUN pnpm run build
+
+FROM php:8.4-apache-bookworm AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl libicu-dev libonig-dev libsqlite3-dev libzip-dev \
+    && docker-php-ext-install intl mbstring zip \
+    && a2enmod rewrite headers \
+    && sed -i 's/Listen 80/Listen 8080/' /etc/apache2/ports.conf \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/www/app
+COPY --from=php-dependencies /var/www/app/vendor ./vendor
+COPY . .
+COPY --from=frontend /var/www/app/public/build ./public/build
+COPY docker/mobile/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/mobile/php.ini /usr/local/etc/php/conf.d/mobile.ini
+COPY docker/mobile/entrypoint.sh /usr/local/bin/gastos-mobile-entrypoint
+RUN chmod -R a+rX /var/www/app/app /var/www/app/resources \
+    && chmod 0755 /usr/local/bin/gastos-mobile-entrypoint \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
+    && chown -R www-data:www-data /var/www/app/storage /var/www/app/bootstrap/cache
+
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/gastos-mobile-entrypoint"]

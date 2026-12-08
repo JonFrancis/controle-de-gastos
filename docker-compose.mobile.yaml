@@ -1,0 +1,39 @@
+services:
+  mobile:
+    build:
+      context: .
+      dockerfile: Dockerfile.mobile
+    container_name: gastos-mobile
+    restart: unless-stopped
+    env_file:
+      - .env.mobile
+    environment:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /var/lib/gastos-mobile/mobile.sqlite
+      DB_FOREIGN_KEYS: "true"
+      MOBILE_SERVER_MODE: "true"
+      MOBILE_PRIMARY_DATABASE: "true"
+      MOBILE_SNAPSHOT_PATH: /var/lib/gastos-mobile/mobile.sqlite
+      MOBILE_SYNC_BACKUP_DIR: /srv/storage/gastos/backups
+      MOBILE_SYNC_MAXIMUM_BYTES: "104857600"
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_SAME_SITE: lax
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - gastos_mobile_data:/var/lib/gastos-mobile
+      - gastos_mobile_storage:/var/www/app/storage
+      - /srv/storage/gastos/backups:/srv/storage/gastos/backups
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/up >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  gastos_mobile_data:
+  gastos_mobile_storage:

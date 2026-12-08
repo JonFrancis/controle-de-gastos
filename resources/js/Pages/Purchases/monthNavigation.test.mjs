@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth } from './monthNavigation.ts';
+import { installmentOccurrenceUrl, purchaseNavigationUrl, purchaseNavigationUrls, visitPurchaseMonth } from './monthNavigation.ts';
 
 const bases = {
     overview: '/custom-dashboard',
     purchases: '/custom-purchases',
     create: '/custom-purchases/create',
+    installments: '/custom-installments',
 };
+
+test('composes installment occurrence links from the controller-provided route', () => {
+    assert.equal(installmentOccurrenceUrl(bases.installments, 42), '/custom-installments?occurrence=42#installment-occurrence-42');
+});
 
 test('changes an invoice month without losing its payment method and derives the new closing date', () => {
     let request = [];
@@ -108,7 +113,7 @@ test('composes purchase navigation URLs from the controller-provided bases', () 
     assert.deepEqual(purchaseNavigationUrls(bases, '2026-11', 'invoice', context), {
         overview: '/custom-dashboard?month=2026-11&view=invoice',
         create: '/custom-purchases/create',
-        calendar: '/custom-purchases?month=2026-11&view=calendar',
+        calendar: '/custom-purchases?month=2026-11&view=invoice',
         invoice: '/custom-purchases?month=2026-11&view=invoice&payment_method_id=7&closing_date=2026-11-05',
     });
 });

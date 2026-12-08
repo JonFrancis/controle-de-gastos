@@ -19,6 +19,7 @@ class MonthlyAnalysisService
 {
     public function __construct(
         private readonly InvoiceCycleService $invoiceCycleService,
+        private readonly BillingPeriodService $billingPeriod,
         private readonly PaymentMethodInvoiceSettingService $invoiceSettings,
     ) {}
 
@@ -35,13 +36,13 @@ class MonthlyAnalysisService
             ->filter(fn (array $item): bool => $view !== 'invoice' || $this->inInvoice($item, $selectedMonth))
             ->values();
 
-        return $this->buildAnalysis($items, $periodStart, $periodEnd, $movementCategoryId);
+        return $this->buildAnalysis($items, $movementCategoryId);
     }
 
     /** @return array<string, mixed> */
     public function analyzeRange(?CarbonInterface $periodStart, ?CarbonInterface $periodEnd): array
     {
-        return $this->buildAnalysis($this->items($periodStart, $periodEnd), $periodStart, $periodEnd);
+        return $this->buildAnalysis($this->items($periodStart, $periodEnd));
     }
 
     /** @return list<array{name: string, amountCents: int}> */
@@ -70,11 +71,11 @@ class MonthlyAnalysisService
     }
 
     /** @param Collection<int, array<string, mixed>> $items */
-    private function buildAnalysis(Collection $items, ?CarbonInterface $periodStart, ?CarbonInterface $periodEnd, ?int $movementCategoryId = null): array
+    private function buildAnalysis(Collection $items, ?int $movementCategoryId = null): array
     {
         $chargeableItems = $items->reject(fn (array $item): bool => $this->isPending($item))->values();
         $selfId = $this->selfId();
-        $participants = $this->participantRows($chargeableItems, $selfId, $periodEnd);
+        $participants = $this->participantRows($chargeableItems, $selfId, Carbon::today());
         $ownSummary = $this->ownSummary($items, $selfId);
         $movementCategories = $this->movementCategories($chargeableItems, $selfId);
         $selectedMovementCategoryId = $movementCategoryId !== null && Category::query()->whereKey($movementCategoryId)->exists()
@@ -525,9 +526,9 @@ class MonthlyAnalysisService
             ? $this->invoiceSettings->detailsFor($paymentMethod, $data['date'])
             : null;
 
-        $dueDate = $paymentMethod?->type === PaymentMethod::TYPE_LOAN ? $data['dueDate'] : ($invoiceDetails['dueDate'] ?? $invoiceDetails['closingDate'] ?? null);
+        $dueDate = $this->billingPeriod->date($paymentMethod, $data['date'], $data['dueDate']);
 
-        return ['key' => $data['sourceType'].':'.$data['sourceId'], 'sourceKey' => $data['sourceKey'], 'origin' => $data['origin'], 'date' => $data['date']->toDateString(), 'description' => $data['description'], 'cardName' => $data['cardName'], 'amountCents' => $data['amountCents'], 'sourceAmountCents' => $data['sourceAmountCents'], 'payerId' => $data['payerId'], 'participantId' => $data['participantId'], 'participantName' => $participantNames->get($data['participantId']), 'categoryId' => $data['categoryId'], 'categoryName' => $data['categoryName'], 'paymentMethodName' => $paymentMethod?->name, 'paymentMethodId' => $data['paymentMethodId'], 'paymentType' => $paymentMethod?->type, 'closingDay' => $invoiceDetails === null ? null : $invoiceDetails['closingDate']->day, 'dueDay' => $invoiceDetails === null ? null : $invoiceDetails['dueDate']?->day, 'invoiceMonth' => $dueDate?->format('Y-m')];
+        return ['key' => $data['sourceType'].':'.$data['sourceId'], 'sourceKey' => $data['sourceKey'], 'origin' => $data['origin'], 'date' => $data['date']->toDateString(), 'description' => $data['description'], 'cardName' => $data['cardName'], 'amountCents' => $data['amountCents'], 'sourceAmountCents' => $data['sourceAmountCents'], 'payerId' => $data['payerId'], 'participantId' => $data['participantId'], 'participantName' => $participantNames->get($data['participantId']), 'categoryId' => $data['categoryId'], 'categoryName' => $data['categoryName'], 'paymentMethodName' => $paymentMethod?->name, 'paymentMethodId' => $data['paymentMethodId'], 'paymentType' => $paymentMethod?->type, 'closingDay' => $invoiceDetails === null ? null : $invoiceDetails['closingDate']->day, 'dueDay' => $invoiceDetails === null ? null : $invoiceDetails['dueDate']?->day, 'invoiceMonth' => $dueDate?->format('Y-m') ?? ($paymentMethod === null ? $data['date']->format('Y-m') : null)];
     }
 
     private function selfId(): int

@@ -19,15 +19,13 @@ class DashboardController extends Controller
     public function __invoke(Request $request, MonthlyAnalysisService $monthlyAnalysisService, BalanceService $balanceService, RecurrenceService $recurrenceService, PurchaseListingService $purchaseListingService): Response
     {
         $selectedMonth = $this->validMonth($request->query('month'));
-        $view = $request->query('view') === 'invoice' ? 'invoice' : 'calendar';
+        $view = $request->query('view') === 'calendar' ? 'calendar' : 'invoice';
         $tab = $request->query('tab') === 'personal' ? 'personal' : 'overview';
         $month = Carbon::createFromFormat('Y-m', $selectedMonth);
         $recurrenceService->ensureOccurrencesForRange($month->copy()->startOfMonth(), $month->copy()->endOfMonth());
         $movementCategoryId = $request->integer('category') ?: null;
         $budgetAnalysis = $monthlyAnalysisService->analyze($selectedMonth, $view, $movementCategoryId);
-        $personalAnalysis = $tab === 'personal' && $view !== 'invoice'
-            ? $monthlyAnalysisService->analyze($selectedMonth, 'invoice')
-            : $budgetAnalysis;
+        $personalAnalysis = $budgetAnalysis;
         $budgetSummary = $budgetAnalysis['summary'];
         $totalReceiptsCents = (int) Receipt::query()
             ->whereNull('archived_at')
@@ -80,10 +78,10 @@ class DashboardController extends Controller
             ->map(fn (array $balance): array => [
                 'id' => $balance['id'],
                 'name' => $balance['name'],
-                'amountCents' => $balance['netCents'] - $balance['creditCents'],
+                'amountCents' => $balance['netCents'],
                 'netCents' => $balance['netCents'],
                 'creditCents' => $balance['creditCents'],
-                'status' => $balance['hasMovement'] && $balance['netCents'] - $balance['creditCents'] === 0 ? 'settled' : 'chargeable',
+                'status' => $balance['hasMovement'] && $balance['netCents'] === 0 ? 'settled' : 'chargeable',
             ])
             ->sortByDesc(fn (array $balance): int => abs($balance['amountCents']))
             ->values()

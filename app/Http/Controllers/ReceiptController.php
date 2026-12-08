@@ -108,7 +108,7 @@ class ReceiptController extends Controller
     {
         $oldApplications = $receipt->applications()->get()->toArray();
         $applications = collect($request->validated('applications', []))->map(fn (array $application): array => [...$application, 'source_id' => (int) $application['source_id'], 'amount_cents' => $this->moneyToCents($application['amount'])])->all();
-        $service->replaceManualApplications($receipt, $applications, $this->view($request) === 'invoice');
+        $service->replaceManualApplications($receipt, $applications, $this->view($request) === 'invoice', $request->query('month') === null ? null : Carbon::createFromFormat('!Y-m', $this->validMonth($request->query('month'))));
         $audit->record(AuditLog::ACTION_UPDATE, $receipt, oldValues: ['applications' => $oldApplications], newValues: ['applications' => $receipt->fresh()->applications()->get()->toArray()], metadata: ['type' => 'receipt_applications']);
 
         return to_route('balances', array_filter(['month' => $request->query('month'), 'view' => $request->query('view')]))->with('success', 'Aplicações do recebimento ajustadas.');
@@ -161,6 +161,6 @@ class ReceiptController extends Controller
 
     private function view(Request $request): string
     {
-        return $request->query('view') === 'invoice' ? 'invoice' : 'calendar';
+        return $request->query('view') === 'calendar' ? 'calendar' : 'invoice';
     }
 }

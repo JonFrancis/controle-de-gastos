@@ -37,7 +37,7 @@ class DashboardTest extends TestCase
                 ->where('navigationBases.receipt', route('receipts.create', [], false))
                 ->where('navigationBases.purchaseCreate', route('purchases.create', [], false))
                 ->has('summary')
-                ->where('view', 'calendar')
+                ->where('view', 'invoice')
                 ->where('charts.paymentMethodTotals', [])
                 ->where('charts.movement', [])
                 ->where('charts.categories', [])
@@ -97,7 +97,7 @@ class DashboardTest extends TestCase
             );
     }
 
-    public function test_dashboard_defaults_to_due_month_invoices_and_excludes_non_credit_movements(): void
+    public function test_dashboard_defaults_to_due_month_invoices_and_includes_non_credit_movements(): void
     {
         $self = Participant::query()->where('is_default', true)->firstOrFail();
         $pix = PaymentMethod::create(['name' => 'Pix', 'type' => PaymentMethod::TYPE_PIX]);
@@ -123,8 +123,8 @@ class DashboardTest extends TestCase
         $this->get('/?month=2026-10&view=invoice')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('view', 'invoice')
-                ->where('summary.totalDisbursedCents', 1000)
-                ->has('invoiceGroups', 1)
+                ->where('summary.totalDisbursedCents', 3000)
+                ->has('invoiceGroups', 2)
                 ->where('invoiceGroups.0.paymentMethod', 'Nubank')
                 ->where('invoiceGroups.0.dueDate', '2026-10-10')
                 ->where('invoiceGroups.0.totalCents', 1000)
@@ -516,9 +516,10 @@ class DashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('personChart.balances', 1)
                 ->where('personChart.balances.0.name', 'Maria')
-                ->where('personChart.balances.0.amountCents', -1000)
+                ->where('personChart.balances.0.amountCents', 0)
                 ->where('personChart.balances.0.netCents', 0)
-                ->where('personChart.balances.0.creditCents', 1000));
+                ->where('personChart.balances.0.creditCents', 1000)
+                ->where('personChart.balances.0.status', 'settled'));
     }
 
     public function test_dashboard_marks_shared_purchase_as_settled_after_receipt_in_the_selected_month(): void
