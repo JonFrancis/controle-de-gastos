@@ -14,6 +14,10 @@ class MobileSnapshotController extends Controller
 {
     public function store(Request $request): Response
     {
+        if (config('mobile.primary_database')) {
+            return response()->json(['error' => 'A sincronização por cópia foi desativada.'], Response::HTTP_GONE);
+        }
+
         $file = $request->file('snapshot');
 
         if ($file === null || ! $file->isValid()) {
