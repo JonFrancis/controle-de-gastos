@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import ApplicationSidebar, { useApplicationSidebarState } from '../Components/ApplicationSidebar';
 import { createRecoverableNavigationHandler } from './recoverableNavigationFailure';
 import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, visitDashboardMonth, type DashboardNavigationBases } from './dashboardMonthNavigation';
 
@@ -49,6 +50,7 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
         { label: 'Compras', href: urls.purchasesInvoice, icon: 'R$', isActive: false },
         { label: 'Parcelamentos', href: '/installments', icon: '∑', isActive: false },
         { label: 'Recorrentes', href: '/recurrences', icon: '↻', isActive: false },
+        { label: 'Viagens', href: '/trips', icon: '✈', isActive: false },
         { label: 'Saldos', href: urls.balances, icon: '±', isActive: false },
         { label: 'Análise', href: urls.analysis, icon: '◎', isActive: false },
         { label: 'Exportações', href: '/exports', icon: '↗', isActive: false },
@@ -59,6 +61,7 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
 
 export default function Dashboard({ selectedMonth, view, tab, pendingReview, pendingReviewUrl, summary, personalSummary, ownSummary, charts, personChart, recentMovements, flash, navigationBases }: Props) {
     const [month, setMonth] = useState(selectedMonth);
+    const [isSidebarExpanded, toggleSidebar] = useApplicationSidebarState();
     const [localCategoryId, setLocalCategoryId] = useState(charts.selectedCategoryId);
     const [monthRequestPending, setMonthRequestPending] = useState(false);
     const [monthRequestFailed, setMonthRequestFailed] = useState(false);
@@ -128,30 +131,15 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
     };
     const overviewTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId);
     const personalTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId, 'personal');
+    const sidebarItems = navigation(navigationBases, month, view, localCategoryId);
 
     return (
         <>
             <Head title={tab === 'personal' ? 'Gastos Pessoais' : view === 'invoice' ? 'Faturas' : 'Visão geral'} />
             <div className="dashboard-dark min-h-screen bg-[#f6f1e8] text-[#302b24]">
-                <aside className="fixed inset-y-0 left-0 z-20 block w-16 border-r border-[#594c43]/15 bg-[#f1ebdf] px-2 py-5 shadow-[8px_0_28px_rgba(65,48,34,0.04)] lg:w-64 lg:px-5 lg:py-6">
-                    <div className="flex items-center justify-center gap-3 px-1 lg:justify-start lg:px-2">
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#3BD936] font-black tracking-tight text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.2)]">CG</div>
-                        <div className="hidden lg:block">
-                            <p className="font-semibold text-[#302b24]">Controle de Gastos</p>
-                            <p className="text-xs text-[#766b5d]">seu dinheiro, mais claro</p>
-                        </div>
-                    </div>
-                    <nav className="mt-8 space-y-1.5 lg:mt-10 lg:space-y-2" aria-label="Navegação principal">
-                        {navigation(navigationBases, month, view, localCategoryId).map(({ label, href, icon, isActive }) => (
-                            <Link key={label} href={href} aria-label={label} title={label} aria-current={isActive ? 'page' : undefined} className={`flex items-center justify-center gap-3 rounded-2xl px-2 py-3 text-sm transition lg:justify-start lg:px-3 ${isActive ? 'bg-[#e0edd9] font-semibold text-[#24452b] shadow-[inset_3px_0_0_#3BD936]' : 'text-[#776d60] hover:bg-white/70 hover:text-[#302b24]'}`}>
-                                <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-xl text-base ${isActive ? 'bg-white/75 text-[#315b37]' : 'bg-[#e9e1d4] text-[#594c43]'}`}>{icon}</span>
-                                <span className="hidden lg:inline">{label}</span>
-                            </Link>
-                        ))}
-                    </nav>
-                </aside>
+                <ApplicationSidebar items={sidebarItems} isExpanded={isSidebarExpanded} onToggle={toggleSidebar} zIndexClassName="z-20" />
 
-                <main className="min-h-screen pl-16 lg:pl-64">
+                <main className={`min-h-screen pl-16 ${isSidebarExpanded ? 'md:pl-64' : 'md:pl-20'}`}>
                     <div className="mx-auto max-w-[1480px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
                         <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
                             <div>
