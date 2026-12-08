@@ -6,6 +6,7 @@ const navigationItems = [
     { label: 'Compras', href: '/purchases', icon: 'R$' },
     { label: 'Parcelamentos', href: '/installments', icon: '∑' },
     { label: 'Recorrentes', href: '/recurrences', icon: '↻' },
+    { label: 'Viagens', href: '/trips', icon: '✈' },
     { label: 'Saldos', href: '/balances', icon: '±' },
     { label: 'Análise', href: '/analysis', icon: '◎' },
     { label: 'Exportações', href: '/exports', icon: '↗' },
