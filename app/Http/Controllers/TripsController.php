@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTripExpenseRequest;
 use App\Http\Requests\StoreTripRequest;
+use App\Models\AuditLog;
 use App\Models\Trip;
 use App\Models\TripExpense;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -53,14 +55,15 @@ class TripsController extends Controller
         ]);
     }
 
-    public function store(StoreTripRequest $request): RedirectResponse
+    public function store(StoreTripRequest $request, AuditService $audit): RedirectResponse
     {
-        Trip::query()->create($request->validated());
+        $trip = Trip::query()->create($request->validated());
+        $audit->record(AuditLog::ACTION_CREATE, $trip, newValues: $trip->getAttributes());
 
         return to_route($this->indexRoute($request))->with('success', 'Viagem criada.');
     }
 
-    public function storeExpense(StoreTripExpenseRequest $request, Trip $trip): RedirectResponse
+    public function storeExpense(StoreTripExpenseRequest $request, Trip $trip, AuditService $audit): RedirectResponse
     {
         $data = $request->validated();
         $amountCents = $this->toCents($data['amount']);
@@ -69,26 +72,34 @@ class TripsController extends Controller
             ? intdiv($amountCents + 1, 2)
             : $this->toCents($data['user_share']);
 
-        $trip->expenses()->create([
+        $expense = $trip->expenses()->create([
             'description' => $data['description'],
             'amount_cents' => $amountCents,
             'is_equal_split' => $isEqualSplit,
             'user_share_cents' => $userShareCents,
         ]);
+        $audit->record(AuditLog::ACTION_CREATE, $expense, newValues: $expense->getAttributes());
 
         return to_route($this->indexRoute($request))->with('success', 'Gasto adicionado à viagem.');
     }
 
-    public function destroy(Request $request, Trip $trip): RedirectResponse
+    public function destroy(Request $request, Trip $trip, AuditService $audit): RedirectResponse
     {
+        $oldValues = [
+            'trip' => $trip->getAttributes(),
+            'expenses' => $trip->expenses()->orderBy('id')->get()->map(fn (TripExpense $expense): array => $expense->getAttributes())->all(),
+        ];
         $trip->delete();
+        $audit->record(AuditLog::ACTION_DELETE, $trip, oldValues: $oldValues);
 
         return to_route($this->indexRoute($request))->with('success', 'Viagem excluída.');
     }
 
-    public function destroyExpense(Request $request, Trip $trip, TripExpense $expense): RedirectResponse
+    public function destroyExpense(Request $request, Trip $trip, TripExpense $expense, AuditService $audit): RedirectResponse
     {
+        $oldValues = $expense->getAttributes();
         $expense->delete();
+        $audit->record(AuditLog::ACTION_DELETE, $expense, oldValues: $oldValues);
 
         return to_route($this->indexRoute($request))->with('success', 'Gasto removido da viagem.');
     }
