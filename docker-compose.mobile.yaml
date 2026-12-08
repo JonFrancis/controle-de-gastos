@@ -12,6 +12,7 @@ services:
       DB_DATABASE: /var/lib/gastos-mobile/mobile.sqlite
       DB_FOREIGN_KEYS: "true"
       MOBILE_SERVER_MODE: "true"
+      MOBILE_PRIMARY_DATABASE: "true"
       MOBILE_SNAPSHOT_PATH: /var/lib/gastos-mobile/mobile.sqlite
       MOBILE_SYNC_BACKUP_DIR: /srv/storage/gastos/backups
       MOBILE_SYNC_MAXIMUM_BYTES: "104857600"

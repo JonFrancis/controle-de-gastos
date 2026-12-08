@@ -1,10 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
 
 type ParticipantOption = { id: number; name: string };
 type Account = { name: string; username: string; password: string; password_confirmation: string };
 type FormData = { owner: Account; participant: Account & { participant_id: string }; mobile_sync_url: string };
-type Props = { owner: { name: string; username: string } | null; participantAccount: { name: string; username: string; participantId: number | null } | null; participants: ParticipantOption[]; suggestedParticipantId: number | null; mobileSyncUrl: string };
+type Props = { owner: { name: string; username: string } | null; participantAccount: { name: string; username: string; participantId: number | null } | null; participants: ParticipantOption[]; suggestedParticipantId: number | null; mobileSyncUrl: string; flash?: { success?: string; warning?: string } };
 
 const inputClass = 'mt-1.5 w-full rounded-xl border border-[#594c43]/15 bg-white px-3 py-3 text-sm text-[#1b1712] placeholder:text-[#665d52] outline-none focus:border-[#4F844D]';
 
@@ -15,21 +16,35 @@ function PasswordFields({ label, data, setData, errors }: { label: string; data:
     </div>;
 }
 
-export default function MobileAccess({ owner, participantAccount, participants, suggestedParticipantId, mobileSyncUrl }: Props) {
+export default function MobileAccess({ owner, participantAccount, participants, suggestedParticipantId, mobileSyncUrl, flash }: Props) {
     const form = useForm<FormData>({
         owner: { name: owner?.name ?? 'Você', username: owner?.username ?? '', password: '', password_confirmation: '' },
         participant: { name: participantAccount?.name ?? 'Suzy', username: participantAccount?.username ?? 'suzy', participant_id: String(participantAccount?.participantId ?? suggestedParticipantId ?? ''), password: '', password_confirmation: '' },
         mobile_sync_url: mobileSyncUrl,
     });
+    const [requestError, setRequestError] = useState<string | null>(null);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        setRequestError(null);
         form.put('/settings/mobile-access', {
             onSuccess: () => form.setData({
                 ...form.data,
                 owner: { ...form.data.owner, password: '', password_confirmation: '' },
                 participant: { ...form.data.participant, password: '', password_confirmation: '' },
             }),
+            onHttpException: (response) => {
+                setRequestError(response.status === 419
+                    ? 'A sessão expirou. Atualize a página antes de salvar os acessos novamente.'
+                    : 'Não foi possível concluir a atualização dos acessos. Confira a conexão e tente novamente.');
+
+                return false;
+            },
+            onNetworkError: () => {
+                setRequestError('A conexão foi interrompida antes de confirmar a atualização. Recarregue a tela para conferir o estado dos acessos antes de tentar novamente.');
+
+                return false;
+            },
         });
     };
 
@@ -39,6 +54,9 @@ export default function MobileAccess({ owner, participantAccount, participants, 
             <div className="mx-auto max-w-4xl">
                 <Link href="/settings/catalogs" className="text-sm font-semibold text-[#4F844D]">← Configurações</Link>
                 <header className="mt-6"><p className="text-sm font-medium text-[#4F844D]">Acesso remoto</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Acesso pelo celular</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#766b5d]">Crie os dois logins e vincule a conta da Suzy ao cadastro dela. O celular terá as abas Visão geral e Compras, somente para consulta.</p></header>
+                {flash?.success && <p role="status" className="mt-5 rounded-2xl border border-[#4F844D]/20 bg-[#e6efdf] px-4 py-3 text-sm leading-6 text-[#315b37]">{flash.success}</p>}
+                {flash?.warning && <p role="alert" className="mt-5 rounded-2xl border border-[#d97b36]/20 bg-[#fff8ed] px-4 py-3 text-sm leading-6 text-[#76502e]">{flash.warning}</p>}
+                {requestError && <p role="alert" className="mt-5 rounded-2xl border border-rose-600/20 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">{requestError}</p>}
                 <form onSubmit={submit} className="mt-7 space-y-5">
                     <section className="rounded-3xl border border-[#594c43]/10 bg-[#fffdf8] p-5 shadow-sm sm:p-6">
                         <h2 className="text-lg font-bold">Seu acesso · visão geral</h2><p className="mt-1 text-sm text-[#766b5d]">Este login vê todos os valores e compras.</p>
