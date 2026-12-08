@@ -49,6 +49,7 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
         { label: 'Compras', href: urls.purchasesInvoice, icon: 'R$', isActive: false },
         { label: 'Parcelamentos', href: '/installments', icon: '∑', isActive: false },
         { label: 'Recorrentes', href: '/recurrences', icon: '↻', isActive: false },
+        { label: 'Viagens', href: '/trips', icon: '✈', isActive: false },
         { label: 'Saldos', href: urls.balances, icon: '±', isActive: false },
         { label: 'Análise', href: urls.analysis, icon: '◎', isActive: false },
         { label: 'Exportações', href: '/exports', icon: '↗', isActive: false },
