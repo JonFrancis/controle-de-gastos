@@ -24,6 +24,7 @@ use App\Http\Controllers\RecurrenceController;
 use App\Http\Controllers\RecurrenceOccurrenceController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SpreadsheetImportController;
+use App\Http\Controllers\TripsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/mobile/login', [MobileAuthenticationController::class, 'create'])->name('mobile.login');
@@ -32,11 +33,25 @@ Route::middleware('mobile.account')->group(function (): void {
     Route::post('/mobile/logout', [MobileAuthenticationController::class, 'destroy'])->name('mobile.logout');
     Route::get('/mobile', MobileOverviewController::class)->name('mobile.overview');
     Route::get('/mobile/compras', MobilePurchasesController::class)->name('mobile.purchases');
+    Route::get('/mobile/viagens', [TripsController::class, 'index'])->name('mobile.trips.index');
+    Route::post('/mobile/viagens', [TripsController::class, 'store'])->name('mobile.trips.store');
+    Route::delete('/mobile/viagens/{trip}', [TripsController::class, 'destroy'])->name('mobile.trips.destroy');
+    Route::post('/mobile/viagens/{trip}/expenses', [TripsController::class, 'storeExpense'])->name('mobile.trips.expenses.store');
+    Route::delete('/mobile/viagens/{trip}/expenses/{expense}', [TripsController::class, 'destroyExpense'])
+        ->scopeBindings()
+        ->name('mobile.trips.expenses.destroy');
 });
 Route::get('/settings/mobile-access', [MobileAccessController::class, 'edit'])->name('settings.mobile-access');
 Route::put('/settings/mobile-access', [MobileAccessController::class, 'update'])->name('settings.mobile-access.update');
 
 Route::get('/', DashboardController::class)->name('dashboard');
+Route::get('/trips', [TripsController::class, 'index'])->name('trips.index');
+Route::post('/trips', [TripsController::class, 'store'])->name('trips.store');
+Route::delete('/trips/{trip}', [TripsController::class, 'destroy'])->name('trips.destroy');
+Route::post('/trips/{trip}/expenses', [TripsController::class, 'storeExpense'])->name('trips.expenses.store');
+Route::delete('/trips/{trip}/expenses/{expense}', [TripsController::class, 'destroyExpense'])
+    ->scopeBindings()
+    ->name('trips.expenses.destroy');
 Route::get('/desktop/login', [MobileAuthenticationController::class, 'create'])->name('desktop.login');
 Route::post('/desktop/login', [MobileAuthenticationController::class, 'store'])->middleware('throttle:8,1')->name('desktop.login.store');
 Route::get('/application/status', [ApplicationLifecycleController::class, 'status'])->name('application.status');
