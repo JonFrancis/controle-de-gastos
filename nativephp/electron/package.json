@@ -86,7 +86,7 @@
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-prettier": "^5.5.6",
-        "eslint-plugin-unicorn": "^79.0.0",
+        "eslint-plugin-unicorn": "^80.0.0",
         "globals": "^17.14.0",
         "less": "^4.6.4",
         "prettier": "^3.8.3",
