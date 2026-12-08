@@ -1,6 +1,12 @@
 # Controle de Gastos
 
-Aplicativo desktop local para registrar compras, organizar despesas compartilhadas e acompanhar o fechamento financeiro do mês. Os dados ficam em um banco SQLite no computador; o aplicativo não oferece uma conta online nem sincronização entre dispositivos.
+Aplicativo para registrar compras, organizar despesas compartilhadas e acompanhar o fechamento financeiro do mês. O banco SQLite oficial fica no Ubuntu Server. O aplicativo Windows acessa o servidor pela rede Tailscale, e o aplicativo móvel consulta o mesmo banco.
+
+## Aplicativo móvel
+
+O app móvel já faz parte deste repositório e está implantado no Ubuntu Server. Ele oferece **Visão geral** e **Compras por fatura** para o titular e para as contas de participantes configuradas no aplicativo. A versão móvel é de consulta; as alterações financeiras são feitas no aplicativo Windows e gravadas no banco oficial do servidor.
+
+O acesso é restrito à rede Tailscale. Consulte **Configurações → Acesso pelo celular** para obter o endereço privado do servidor. No Android, a página oferece **Instalar app**; também pode ser instalada pelo menu do Chrome. Para arquitetura, sincronização, implantação, verificação e limites, consulte [docs/mobile-app.md](docs/mobile-app.md).
 
 ## O que o aplicativo faz
 
@@ -103,3 +109,5 @@ composer test                  # testes PHP
 pnpm run test:frontend          # testes de interface
 php artisan native:build win x64 --no-interaction  # pacote desktop para Windows x64
 ```
+
+Antes de distribuir um executável, confirme que `DESKTOP_INCLUDE_SOURCE_DATABASE=false` e que nenhum segredo esteja configurado para ser incorporado ao pacote.
