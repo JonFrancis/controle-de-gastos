@@ -6,10 +6,13 @@ use App\Http\Requests\UpdateMobileAccessRequest;
 use App\Models\AppSetting;
 use App\Models\Participant;
 use App\Models\User;
+use App\Services\MobileSnapshotSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class MobileAccessController extends Controller
 {
@@ -41,7 +44,7 @@ class MobileAccessController extends Controller
         ]);
     }
 
-    public function update(UpdateMobileAccessRequest $request): RedirectResponse
+    public function update(UpdateMobileAccessRequest $request, MobileSnapshotSyncService $snapshotSync): RedirectResponse
     {
         $data = $request->validated();
 
@@ -65,7 +68,26 @@ class MobileAccessController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Os acessos foram salvos. A cópia do celular será atualizada ao sincronizar o aplicativo.');
+        if (! config('mobile.server_mode')) {
+            $request->attributes->set('mobile_snapshot_sync_handled', true);
+
+            try {
+                $snapshotSync->sync();
+            } catch (Throwable $exception) {
+                Log::warning('A cópia móvel não pôde ser sincronizada após atualizar os acessos.', [
+                    'path' => $request->path(),
+                    'exception' => $exception::class,
+                ]);
+
+                return back()->with('warning', 'Os acessos foram salvos no computador, mas não foram atualizados no celular. O celular pode continuar aceitando a senha anterior. Confira a conexão e salve novamente para tentar sincronizar.');
+            }
+        }
+
+        $message = config('mobile.server_mode')
+            ? 'Os acessos do celular foram atualizados no servidor.'
+            : 'Os acessos foram salvos e sincronizados com o aplicativo móvel.';
+
+        return back()->with('success', $message);
     }
 
     private function saveAccount(string $role, string $name, string $username, ?int $participantId, ?string $password): void

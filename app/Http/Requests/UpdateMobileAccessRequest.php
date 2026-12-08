@@ -12,7 +12,8 @@ class UpdateMobileAccessRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return ! config('mobile.server_mode');
+        return ! config('mobile.server_mode')
+            || $this->user()?->isMobileOwner() === true;
     }
 
     protected function prepareForValidation(): void
@@ -55,9 +56,6 @@ class UpdateMobileAccessRequest extends FormRequest
                 $validator->errors()->add('participant.username', 'Escolha um login diferente para cada pessoa.');
             }
 
-            if (config('mobile.server_mode')) {
-                $validator->errors()->add('owner.username', 'Os acessos pelo celular são configurados no aplicativo do computador.');
-            }
         }];
     }
 }

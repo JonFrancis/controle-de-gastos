@@ -1,7 +1,7 @@
 import { electronApp, optimizer } from '@electron-toolkit/utils';
 import { initialize } from '@electron/remote/main/index.js';
 import { ChildProcessWithoutNullStreams } from 'child_process';
-import CrossProcessExports, { app, powerMonitor, session } from 'electron';
+import CrossProcessExports, { app, BrowserWindow, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
@@ -110,6 +110,27 @@ class NativePHP {
 
     private async bootstrapApp(app: Electron.CrossProcessExports.App) {
         await app.whenReady();
+
+        if (app.isPackaged && process.platform === 'win32') {
+            const remoteWindow = new BrowserWindow({
+                width: 1360,
+                height: 900,
+                minWidth: 900,
+                minHeight: 600,
+                title: 'Controle de Gastos',
+                webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+            });
+            this.mainWindow = remoteWindow;
+            remoteWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+            remoteWindow.webContents.on('will-navigate', (event, destination) => {
+                if (new URL(destination).origin !== 'https://jonfrancisserver.tail74b2f3.ts.net:10000') {
+                    event.preventDefault();
+                }
+            });
+            await remoteWindow.loadURL('https://jonfrancisserver.tail74b2f3.ts.net:10000/desktop/login');
+
+            return;
+        }
 
         const config = await this.loadConfig();
 

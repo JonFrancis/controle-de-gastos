@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AuditLogSeeder::class,
             SpreadsheetImportSeeder::class,
+            TripSeeder::class,
         ]);
     }
 }
