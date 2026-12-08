@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
 import InstallMobileApp from '../../Components/InstallMobileApp';
 
 type Props = { accountsConfigured: boolean; hasSnapshot: boolean; desktopMode?: boolean };
@@ -7,10 +8,26 @@ type LoginData = { username: string; password: string; remember: boolean };
 
 export default function Login({ accountsConfigured, hasSnapshot, desktopMode = false }: Props) {
     const form = useForm<LoginData>({ username: '', password: '', remember: false });
+    const [requestError, setRequestError] = useState<string | null>(null);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post(desktopMode ? '/desktop/login' : '/mobile/login', { onFinish: () => form.reset('password') });
+        setRequestError(null);
+        form.post(desktopMode ? '/desktop/login' : '/mobile/login', {
+            onFinish: () => form.reset('password'),
+            onHttpException: (response) => {
+                setRequestError(response.status === 419
+                    ? 'A sessão expirou. Atualize a página e tente entrar novamente.'
+                    : 'O servidor não conseguiu processar o acesso. Tente novamente e, se o erro continuar, avise o titular.');
+
+                return false;
+            },
+            onNetworkError: () => {
+                setRequestError('Não foi possível conectar ao servidor. Confira se o Tailscale está conectado e tente novamente.');
+
+                return false;
+            },
+        });
     };
 
     return <>
@@ -26,6 +43,7 @@ export default function Login({ accountsConfigured, hasSnapshot, desktopMode = f
                     {form.errors.username && <p role="alert" className="text-sm text-rose-700">{form.errors.username}</p>}
                     {form.errors.password && <p role="alert" className="text-sm text-rose-700">{form.errors.password}</p>}
                     {form.errors.remember && <p role="alert" className="text-sm text-rose-700">{form.errors.remember}</p>}
+                    {requestError && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-700">{requestError}</p>}
                     <button disabled={form.processing} className="w-full rounded-xl bg-[#24452b] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#315b37] disabled:opacity-60">{form.processing ? 'Entrando…' : 'Entrar'}</button>
                 </form>}
                 {!desktopMode && <div className="mt-5"><InstallMobileApp /></div>}
