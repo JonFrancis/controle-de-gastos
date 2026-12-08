@@ -12,6 +12,10 @@ Use the repository's five default triage labels: `needs-triage`, `needs-info`, `
 
 This is a single-context repository. Use the root `GLOSSARY.md` and `docs/adr/` for domain vocabulary and architecture decisions when they exist. See `docs/agents/domain.md`.
 
+### Mobile app and Ubuntu Server
+
+Before planning mobile access, synchronization, Tailscale setup, or deployment to the Ubuntu Server, read `docs/mobile-app.md`. The mobile app already exists in this repository and is deployed; verify its current state before proposing a new app or data migration.
+
 ### Git workflow
 
 Keep `main` as the latest approved version of the application. Never commit or implement code changes directly on `main`.

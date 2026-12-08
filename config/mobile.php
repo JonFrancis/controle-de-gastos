@@ -2,6 +2,7 @@
 
 return [
     'server_mode' => (bool) env('MOBILE_SERVER_MODE', false),
+    'primary_database' => (bool) env('MOBILE_PRIMARY_DATABASE', false),
     'sync' => [
         'url' => env('MOBILE_SYNC_URL', 'https://jonfrancisserver.tail74b2f3.ts.net:10000/api/mobile/snapshot'),
         'token_file' => env('MOBILE_SYNC_TOKEN_FILE', ''),

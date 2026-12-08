@@ -15,7 +15,7 @@ class MobileServerSurfaceMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! config('mobile.server_mode')) {
+        if (! config('mobile.server_mode') || config('mobile.primary_database')) {
             return $next($request);
         }
 
