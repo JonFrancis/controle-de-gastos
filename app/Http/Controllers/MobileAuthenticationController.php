@@ -18,6 +18,7 @@ class MobileAuthenticationController extends Controller
         return Inertia::render('Mobile/Login', [
             'accountsConfigured' => User::query()->whereNotNull('username')->exists(),
             'hasSnapshot' => $snapshotStatus->hasSnapshot(),
+            'desktopMode' => request()->routeIs('desktop.login'),
         ]);
     }
 
@@ -26,19 +27,20 @@ class MobileAuthenticationController extends Controller
         $validated = $request->validate([
             'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
         $credentials = [
             'username' => Str::lower(trim($validated['username'])),
             'password' => $validated['password'],
         ];
 
-        if (! Auth::guard('web')->attempt($credentials)) {
+        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors(['username' => 'Login ou senha incorretos.'])->onlyInput('username');
         }
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('mobile.overview'));
+        return redirect()->intended(route($request->routeIs('desktop.login.store') && Auth::user()?->isMobileOwner() ? 'dashboard' : 'mobile.overview'));
     }
 
     public function destroy(Request $request): RedirectResponse

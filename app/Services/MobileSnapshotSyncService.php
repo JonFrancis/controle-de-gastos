@@ -17,12 +17,11 @@ class MobileSnapshotSyncService
         }
 
         $settings = AppSetting::query()->first();
-        $url = $settings === null
-            ? trim((string) config('mobile.sync.url'))
-            : trim((string) $settings->mobile_sync_url);
+        $url = trim((string) $settings?->mobile_sync_url)
+            ?: trim((string) config('mobile.sync.url'));
 
         if ($url === '') {
-            return;
+            throw new RuntimeException('O endereço da cópia móvel não está configurado.');
         }
 
         $connectionName = (string) config('database.default');
