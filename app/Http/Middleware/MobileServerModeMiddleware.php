@@ -21,6 +21,7 @@ class MobileServerModeMiddleware
         }
 
         $path = trim($request->path(), '/');
+        $isMobilePath = $path === 'mobile' || str_starts_with($path, 'mobile/');
 
         if ($this->isPublicPath($path)) {
             return $next($request);
@@ -44,7 +45,7 @@ class MobileServerModeMiddleware
             return $this->markPrivate($next($request));
         }
 
-        if (config('mobile.primary_database') && $path !== 'desktop/login' && $path !== '' && ! str_starts_with($path, 'mobile/')) {
+        if (config('mobile.primary_database') && $path !== 'desktop/login' && $path !== '' && ! $isMobilePath) {
             if (! $guard->user()?->isMobileOwner()) {
                 return redirect()->route('desktop.login');
             }
@@ -64,7 +65,7 @@ class MobileServerModeMiddleware
             return redirect()->route('mobile.login');
         }
 
-        if ($path !== 'mobile' && ! str_starts_with($path, 'mobile/')) {
+        if (! $isMobilePath) {
             return redirect()->route('mobile.overview');
         }
 

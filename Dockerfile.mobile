@@ -34,7 +34,8 @@ COPY --from=frontend /var/www/app/public/build ./public/build
 COPY docker/mobile/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/mobile/php.ini /usr/local/etc/php/conf.d/mobile.ini
 COPY docker/mobile/entrypoint.sh /usr/local/bin/gastos-mobile-entrypoint
-RUN chmod 0755 /usr/local/bin/gastos-mobile-entrypoint \
+RUN chmod -R a+rX /var/www/app/app /var/www/app/resources \
+    && chmod 0755 /usr/local/bin/gastos-mobile-entrypoint \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && php artisan package:discover --ansi \
     && chown -R www-data:www-data /var/www/app/storage /var/www/app/bootstrap/cache
