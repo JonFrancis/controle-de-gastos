@@ -82,7 +82,7 @@
         "cross-env": "^10.1.0",
         "electron": "^45.6.1",
         "electron-builder": "^26.8.1",
-        "electron-vite": "^4.0.1",
+        "electron-vite": "^6.0.0",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.9",
         "eslint-plugin-prettier": "^5.5.6",
