@@ -2221,16 +2221,16 @@
         },
         {
             "name": "nativephp/desktop",
-            "version": "2.5.0",
+            "version": "2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/NativePHP/desktop.git",
-                "reference": "17c0416fa0e1bdf1f413e66a40db61359f5eadca"
+                "reference": "aa93c867d528dea35c8edc9efd40a655f04ebc01"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/NativePHP/desktop/zipball/17c0416fa0e1bdf1f413e66a40db61359f5eadca",
-                "reference": "17c0416fa0e1bdf1f413e66a40db61359f5eadca",
+                "url": "https://api.github.com/repos/NativePHP/desktop/zipball/aa93c867d528dea35c8edc9efd40a655f04ebc01",
+                "reference": "aa93c867d528dea35c8edc9efd40a655f04ebc01",
                 "shasum": ""
             },
             "require": {
@@ -2321,7 +2321,7 @@
             ],
             "support": {
                 "issues": "https://github.com/NativePHP/desktop/issues",
-                "source": "https://github.com/NativePHP/desktop/tree/2.5.0"
+                "source": "https://github.com/NativePHP/desktop/tree/2.6.0"
             },
             "funding": [
                 {
@@ -2333,7 +2333,7 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-11-10T18:38:09+00:00"
+            "time": "2026-12-05T15:41:40+00:00"
         },
         {
             "name": "nesbot/carbon",
@@ -4091,16 +4091,16 @@
         },
         {
             "name": "symfony/filesystem",
-            "version": "v8.1.11",
+            "version": "v8.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/filesystem.git",
-                "reference": "58f57b6a33e3495f7f41e01258f1ae5ef76cccd2"
+                "reference": "82878b4f7289184a4b6b4fb1faa7daed492703a3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/filesystem/zipball/58f57b6a33e3495f7f41e01258f1ae5ef76cccd2",
-                "reference": "58f57b6a33e3495f7f41e01258f1ae5ef76cccd2",
+                "url": "https://api.github.com/repos/symfony/filesystem/zipball/82878b4f7289184a4b6b4fb1faa7daed492703a3",
+                "reference": "82878b4f7289184a4b6b4fb1faa7daed492703a3",
                 "shasum": ""
             },
             "require": {
@@ -4138,7 +4138,7 @@
             "description": "Provides basic utilities for the filesystem",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/filesystem/tree/v8.1.11"
+                "source": "https://github.com/symfony/filesystem/tree/v8.2.1"
             },
             "funding": [
                 {
@@ -4158,7 +4158,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-04T08:39:20+00:00"
+            "time": "2026-11-29T17:33:35+00:00"
         },
         {
             "name": "symfony/finder",
