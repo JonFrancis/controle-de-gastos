@@ -9,6 +9,7 @@ use App\Http\Controllers\CardInvoicePaymentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\IndependentWorkspaceAccountController;
 use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentOccurrenceController;
 use App\Http\Controllers\MobileAccessController;
@@ -43,6 +44,8 @@ Route::middleware('mobile.account')->group(function (): void {
 });
 Route::get('/settings/mobile-access', [MobileAccessController::class, 'edit'])->name('settings.mobile-access');
 Route::put('/settings/mobile-access', [MobileAccessController::class, 'update'])->name('settings.mobile-access.update');
+Route::get('/settings/independent-accounts', [IndependentWorkspaceAccountController::class, 'index'])->name('settings.independent-accounts');
+Route::post('/settings/independent-accounts', [IndependentWorkspaceAccountController::class, 'store'])->name('settings.independent-accounts.store');
 
 Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/trips', [TripsController::class, 'index'])->name('trips.index');

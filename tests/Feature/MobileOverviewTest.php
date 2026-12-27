@@ -44,6 +44,7 @@ class MobileOverviewTest extends TestCase
 
         $this->actingAs($account)->get('/mobile?month=2026-12')
             ->assertInertia(fn (Assert $page) => $page
+                ->where('mobileRole', User::MOBILE_ROLE_PARTICIPANT)
                 ->where('summary.ownConsumptionCents', 413438)
                 ->where('summary.outstandingCents', 413438));
 

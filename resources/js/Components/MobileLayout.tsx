@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import InstallMobileApp from './InstallMobileApp';
 
 export default function MobileLayout({ children }: { children: ReactNode }) {
-    const { url } = usePage();
+    const { url, props } = usePage<{ mobileRole?: string | null }>();
     const pathname = url.split('?')[0];
+    const canAccessFullWorkspace = props.mobileRole === 'owner' || props.mobileRole === 'standalone';
 
     return <div className="min-h-screen bg-[#f6f1e8] text-[#302b24]">
         <Head>
@@ -27,7 +28,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
         </header>
         <main className="mx-auto min-h-[calc(100dvh-9rem)] max-w-xl px-5 pb-28 pt-5"><div className="mb-4"><InstallMobileApp /></div>{children}</main>
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#594c43]/10 bg-[#fffdf8]/95 px-5 pb-[max(env(safe-area-inset-bottom),0.65rem)] pt-2 shadow-[0_-10px_28px_rgba(65,48,34,0.08)] backdrop-blur">
-            <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
+            <div className={`mx-auto grid max-w-xl ${canAccessFullWorkspace ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
                 <Link href="/mobile" aria-current={pathname === '/mobile' ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-semibold ${pathname === '/mobile' ? 'bg-[#e0edd9] text-[#24452b]' : 'text-[#766b5d]'}`}>
                     <span aria-hidden="true" className="text-lg leading-5">⌂</span>Visão geral
                 </Link>
@@ -37,6 +38,9 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
                 <Link href="/mobile/viagens" aria-current={pathname === '/mobile/viagens' ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-semibold ${pathname === '/mobile/viagens' ? 'bg-[#e0edd9] text-[#24452b]' : 'text-[#766b5d]'}`}>
                     <span aria-hidden="true" className="text-lg leading-5">✈</span>Viagens
                 </Link>
+                {canAccessFullWorkspace && <Link href="/" className="flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-semibold text-[#766b5d]" aria-label="Abrir todas as funcionalidades">
+                    <span aria-hidden="true" className="text-lg leading-5">☷</span>Completo
+                </Link>}
             </div>
         </nav>
     </div>;

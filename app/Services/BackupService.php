@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\InvalidBackupException;
 use App\Models\AppSetting;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -148,6 +149,14 @@ class BackupService
     {
         if ($configured = AppSetting::query()->value('backup_path')) {
             return (string) $configured;
+        }
+
+        if (config('mobile.primary_database')) {
+            $account = auth()->user();
+            $workspaceId = $account instanceof User ? (int) $account->workspace_id : 1;
+
+            return rtrim((string) config('mobile.account_backup_directory'), '\\/')
+                .DIRECTORY_SEPARATOR.'workspace-'.$workspaceId;
         }
 
         $documents = PHP_OS_FAMILY === 'Windows'

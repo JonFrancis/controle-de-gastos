@@ -37,12 +37,14 @@ class TripsController extends Controller
             ])
             ->values();
 
-        $recipient = User::query()
-            ->where('mobile_role', User::MOBILE_ROLE_PARTICIPANT)
-            ->with('participant')
-            ->first()?->participant?->name;
         $account = $request->user();
-        $viewerIsOwner = ! ($account instanceof User) || $account->isMobileOwner();
+        $recipient = $account instanceof User && $account->mobile_role === User::MOBILE_ROLE_STANDALONE
+            ? null
+            : User::query()
+                ->where('mobile_role', User::MOBILE_ROLE_PARTICIPANT)
+                ->with('participant')
+                ->first()?->participant?->name;
+        $viewerIsOwner = ! ($account instanceof User) || $account->canAccessFullWorkspace();
         $isMobile = $request->routeIs('mobile.trips.*');
 
         return Inertia::render($isMobile ? 'Mobile/Trips' : 'Trips', [
@@ -50,7 +52,7 @@ class TripsController extends Controller
             'totalSpentCents' => (int) $trips->sum('totalSpentCents'),
             'totalUserShareCents' => (int) $trips->sum('userShareCents'),
             'viewerIsOwner' => $viewerIsOwner,
-            'recipientName' => $recipient ?? 'sua irmã',
+            'recipientName' => $recipient ?? ($account instanceof User && $account->mobile_role === User::MOBILE_ROLE_STANDALONE ? 'outra pessoa' : 'sua irmã'),
             'endpoint' => $isMobile ? '/mobile/viagens' : '/trips',
         ]);
     }

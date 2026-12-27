@@ -19,7 +19,7 @@ class EnsureMobileAccount
     {
         $user = Auth::guard('web')->user();
 
-        if (! $user instanceof User || ! in_array($user->mobile_role, [User::MOBILE_ROLE_OWNER, User::MOBILE_ROLE_PARTICIPANT], true)) {
+        if (! $user instanceof User || ! in_array($user->mobile_role, [User::MOBILE_ROLE_OWNER, User::MOBILE_ROLE_PARTICIPANT, User::MOBILE_ROLE_STANDALONE], true)) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
