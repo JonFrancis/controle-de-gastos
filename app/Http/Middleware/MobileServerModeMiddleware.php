@@ -30,6 +30,10 @@ class MobileServerModeMiddleware
         $guard = Auth::guard('web');
 
         if ($path === 'mobile/login') {
+            if ($guard->user()?->isMobileOwner()) {
+                return redirect()->route('dashboard');
+            }
+
             if ($guard->check()) {
                 return redirect()->route('mobile.overview');
             }

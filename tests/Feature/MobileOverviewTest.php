@@ -44,7 +44,6 @@ class MobileOverviewTest extends TestCase
 
         $this->actingAs($account)->get('/mobile?month=2026-12')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('mobileRole', User::MOBILE_ROLE_PARTICIPANT)
                 ->where('summary.ownConsumptionCents', 413438)
                 ->where('summary.outstandingCents', 413438));
 
@@ -64,14 +63,14 @@ class MobileOverviewTest extends TestCase
                 ->where('summary.outstandingCents', 0));
     }
 
-    public function test_owner_mobile_page_shares_role_for_full_workspace_navigation(): void
+    public function test_owner_legacy_mobile_routes_open_the_full_app(): void
     {
         $owner = User::factory()->create([
             'mobile_role' => User::MOBILE_ROLE_OWNER,
         ]);
 
-        $this->actingAs($owner)->get('/mobile')
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('mobileRole', User::MOBILE_ROLE_OWNER));
+        foreach (['/mobile', '/mobile/compras', '/mobile/viagens'] as $path) {
+            $this->actingAs($owner)->get($path)->assertRedirectToRoute('dashboard');
+        }
     }
 }

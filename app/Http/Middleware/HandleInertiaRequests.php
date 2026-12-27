@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
 use App\Services\ApplicationLifecycleService;
 use App\Services\DesktopMigrationNoticeService;
 use Illuminate\Http\Request;
@@ -40,15 +39,6 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'mobileRole' => function () use ($request): ?string {
-                $user = $request->user();
-
-                if (! $request->routeIs('mobile.*') || ! $user instanceof User) {
-                    return null;
-                }
-
-                return $user->mobile_role;
-            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'warning' => fn () => $request->session()->get('warning'),

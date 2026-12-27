@@ -139,15 +139,6 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
                         <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm ${item.isActive ? 'bg-[#20271f] text-[#a8d29b]' : 'bg-white/5 text-[#aaa392]'}`}>{item.icon}</span>
                         <span>{item.label}</span>
                     </Link>)}
-                    <Link
-                        href="/mobile"
-                        onClick={closeMenu}
-                        aria-current={isMoreActive && currentItem?.label === 'Área móvel' ? 'page' : undefined}
-                        className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#d1d3c8] transition hover:bg-white/5 hover:text-[#e8e5d8]"
-                    >
-                        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5 text-[#aaa392]">▣</span>
-                        <span>Voltar à área móvel</span>
-                    </Link>
                 </nav>
             </aside>
         </div>}
