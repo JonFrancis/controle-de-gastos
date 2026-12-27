@@ -31,7 +31,7 @@ export default function Login({ accountsConfigured, hasSnapshot, desktopMode = f
     };
 
     return <>
-        <Head title={desktopMode ? 'Entrar no computador' : 'Entrar no celular'}><meta name="theme-color" content="#151a15" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/icons/mobile-app-192.png" /></Head>
+        <Head title={desktopMode ? 'Entrar no computador' : 'Entrar no celular'}><meta name="theme-color" content="#151a15" /><link rel="apple-touch-icon" href="/icons/mobile-app-192.png" /></Head>
         <main className="dashboard-dark flex min-h-[100dvh] items-center justify-center bg-[#f6f1e8] px-5 py-10 text-[#302b24]">
             <div className="w-full max-w-sm">
                 <div className="text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-[#3BD936] text-xl font-black text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.2)]">CG</span><p className="mt-5 text-sm font-medium text-[#4F844D]">Controle de Gastos</p><h1 className="mt-1 font-serif text-3xl font-semibold">Entrar</h1><p className="mt-2 text-sm text-[#766b5d]">{desktopMode ? 'Acesse o controle de gastos no computador.' : 'Acesse seu controle de gastos no celular.'}</p></div>

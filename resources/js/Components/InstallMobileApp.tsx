@@ -9,7 +9,6 @@ export default function InstallMobileApp() {
 
     useEffect(() => {
         setInstalled(window.matchMedia('(display-mode: standalone)').matches);
-        if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/mobile-sw.js', { scope: '/' });
         const onPrompt = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
         const onInstalled = () => { setInstalled(true); setPrompt(null); setInstructions(false); };
         window.addEventListener('beforeinstallprompt', onPrompt);
