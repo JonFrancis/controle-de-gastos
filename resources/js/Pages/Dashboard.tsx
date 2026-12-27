@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import ApplicationSidebar, { useApplicationSidebarState } from '../Components/ApplicationSidebar';
+import MobileApplicationNavigation from '../Components/MobileApplicationNavigation';
 import { createRecoverableNavigationHandler } from './recoverableNavigationFailure';
 import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, visitDashboardMonth, type DashboardNavigationBases } from './dashboardMonthNavigation';
 
@@ -138,9 +139,10 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
             <Head title={tab === 'personal' ? 'Gastos Pessoais' : view === 'invoice' ? 'Faturas' : 'Visão geral'} />
             <div className="dashboard-dark min-h-screen bg-[#f6f1e8] text-[#302b24]">
                 <ApplicationSidebar items={sidebarItems} isExpanded={isSidebarExpanded} onToggle={toggleSidebar} zIndexClassName="z-20" />
+                <MobileApplicationNavigation items={sidebarItems} />
 
-                <main className={`min-h-screen pl-16 ${isSidebarExpanded ? 'md:pl-64' : 'md:pl-20'}`}>
-                    <div className="mx-auto max-w-[1480px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+                <main className={`min-h-screen pl-0 pb-24 sm:pb-28 md:pb-0 ${isSidebarExpanded ? 'md:pl-64' : 'md:pl-20'}`}>
+                    <div className="mx-auto max-w-[1480px] px-5 py-4 sm:px-8 md:py-6 lg:px-10 lg:py-8">
                         <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4F844D]">{tab === 'personal' ? 'Visão pessoal' : view === 'invoice' ? 'Faturas' : 'Seu dinheiro em perspectiva'}</p>
@@ -203,7 +205,24 @@ function RecentMovements({ rows, purchasesUrl }: { rows: RecentMovement[]; purch
             <div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Movimentações recentes</h2><p className="mt-1 text-sm text-[#8b8072]">Compras e recebimentos deste mês</p></div>
             <Link href={purchasesUrl} className="text-sm font-semibold text-[#4F844D] hover:text-[#315b37]">Ver compras →</Link>
         </div>
-        {rows.length === 0 ? <p className="px-5 py-10 text-center text-sm text-[#8b8072]">Nenhuma movimentação neste mês.</p> : <div className="overflow-x-auto">
+        {rows.length === 0 ? <p className="px-5 py-10 text-center text-sm text-[#8b8072]">Nenhuma movimentação neste mês.</p> : <>
+            <div className="grid gap-2 p-4 md:hidden">
+                {rows.map((row) => <article key={row.key} className="rounded-2xl border border-[#594c43]/10 bg-[#20271f] p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                        <time className="text-xs text-[#aaa392]">{formatDate(row.date)}</time>
+                        <strong className={`shrink-0 text-sm ${row.kind === 'receipt' ? 'text-[#a8d29b]' : 'text-[#e8e5d8]'}`}>{row.kind === 'receipt' ? '+' : '−'}{formatMoney(row.amountCents)}</strong>
+                    </div>
+                    <p className="mt-2 break-words text-sm font-medium text-[#e8e5d8]">{row.description}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#aaa392]">
+                        {row.categoryName && row.kind === 'expense' && row.isOwn && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: categoryColor(row.categoryName) }} />{row.categoryName}</span>}
+                        <span>{row.paymentMethodName ?? (row.kind === 'receipt' ? 'Recebimento' : '—')}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{row.participantName ?? '—'}</span>
+                        {row.pending && <span className="rounded-full bg-[#35281f] px-2 py-1 text-[10px] font-semibold text-[#efaa71]">Revisar</span>}
+                    </div>
+                </article>)}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wider text-[#8b8072]"><tr><th className="px-6 py-3 font-medium">Data</th><th className="px-3 py-3 font-medium">Descrição</th><th className="px-3 py-3 font-medium">Forma</th><th className="px-3 py-3 font-medium">Pessoa</th><th className="px-6 py-3 text-right font-medium">Valor</th></tr></thead>
                 <tbody className="divide-y divide-[#594c43]/10">{rows.map((row) => <tr key={row.key} className="transition hover:bg-[#f7f3eb]">
@@ -217,7 +236,8 @@ function RecentMovements({ rows, purchasesUrl }: { rows: RecentMovement[]; purch
                     <td className={`whitespace-nowrap px-6 py-3.5 text-right font-semibold ${row.kind === 'receipt' ? 'text-[#315b37]' : 'text-[#594c43]'}`}>{row.kind === 'receipt' ? '+' : '−'}{formatMoney(row.amountCents)}</td>
                 </tr>)}</tbody>
             </table>
-        </div>}
+            </div>
+        </>}
     </section>;
 }
 
