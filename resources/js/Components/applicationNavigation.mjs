@@ -20,3 +20,15 @@ export function mobilePrimaryNavigationItems(items) {
 export function isMobileMoreNavigationActive(items) {
     return !mobilePrimaryNavigationItems(items).some((item) => item.isActive);
 }
+
+export function mobileLayoutNavigationItems(canAccessFullWorkspace) {
+    if (canAccessFullWorkspace) {
+        return [{ label: 'Completo', href: '/', icon: '☷' }];
+    }
+
+    return [
+        { label: 'Visão geral', href: '/mobile', icon: '⌂' },
+        { label: 'Compras', href: '/mobile/compras', icon: 'R$' },
+        { label: 'Viagens', href: '/mobile/viagens', icon: '✈' },
+    ];
+}
