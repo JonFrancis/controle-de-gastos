@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ApplicationSidebar, { useApplicationSidebarState } from './ApplicationSidebar';
+import MobileApplicationNavigation from './MobileApplicationNavigation';
+import { isApplicationNavigationItemActive } from './applicationNavigation.mjs';
 
 const navigationItems = [
     { label: 'Visão Geral', href: '/', icon: '⌂' },
@@ -28,13 +30,16 @@ export default function ApplicationLayout({ children }: { children: ReactNode })
     ];
     const sidebarItems = visibleNavigationItems.map((item) => ({
         ...item,
-        isActive: pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href)) || (item.href === '/settings/catalogs' && pathname.startsWith('/settings/')),
+        isActive: isApplicationNavigationItemActive(pathname, item.href),
     }));
 
     return <div className="app-content dashboard-dark min-h-screen bg-[#f6f1e8] text-[#302b24]">
         <ApplicationSidebar items={sidebarItems} isExpanded={isSidebarExpanded} onToggle={toggleSidebar} brandHref="/" />
-        <div className={`min-h-screen ${isSidebarExpanded ? 'pl-16 md:pl-64' : 'pl-16 md:pl-20'}`}>
-            <div className="mx-auto min-h-screen max-w-[1480px] px-4 py-6 sm:px-8 lg:px-10 lg:py-8">{children}</div>
+        <div className={`min-h-screen ${isSidebarExpanded ? 'pl-0 md:pl-64' : 'pl-0 md:pl-20'}`}>
+            <div className="mx-auto min-h-screen max-w-[1480px] px-0 pb-24 pt-0 sm:pb-28 md:px-8 md:py-6 md:pb-0 lg:px-10 lg:py-8">
+                <MobileApplicationNavigation items={sidebarItems} />
+                {children}
+            </div>
         </div>
     </div>;
 }

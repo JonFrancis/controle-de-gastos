@@ -35,6 +35,10 @@ class EnsureMobileAccount
             return to_route('mobile.login')->withErrors(['username' => 'Este acesso está sem uma pessoa ativa vinculada.']);
         }
 
+        if ($user->isMobileOwner() && ! $request->routeIs('mobile.logout')) {
+            return to_route('dashboard');
+        }
+
         return $next($request);
     }
 }

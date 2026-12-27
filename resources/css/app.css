@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+html,
+body {
+    background-color: #151a15;
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -64,6 +69,11 @@
 .dashboard-dark [class*="text-[#8b8072]"],
 .dashboard-dark [class*="text-[#776d60]"] {
     color: #aaa392 !important;
+}
+
+.dashboard-dark [class*="text-[#4F844D]"],
+.app-content [class*="text-[#4F844D]"] {
+    color: #a8d29b !important;
 }
 
 .dashboard-dark [class*="text-[#24452b]"],
@@ -173,3 +183,59 @@
 .app-content [class~="border-white/[0.05]"] { border-color: rgb(190 203 178 / 14%) !important; }
 .app-content [class~="divide-white/5"] > :not([hidden]) ~ :not([hidden]) { border-color: rgb(190 203 178 / 10%) !important; }
 .app-content tr:hover { background-color: #293429 !important; }
+
+@media (max-width: 767px) {
+    .app-content main,
+    .dashboard-dark main {
+        min-width: 0;
+    }
+
+    .app-content main .grid > *,
+    .dashboard-dark main .grid > * {
+        min-width: 0;
+    }
+
+    .app-content main h1,
+    .dashboard-dark main h1 {
+        font-size: clamp(1.5rem, 7vw, 1.9rem);
+        line-height: 1.15;
+    }
+
+    .app-content main .grid-cols-2,
+    .dashboard-dark main .grid-cols-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app-content main .justify-between,
+    .dashboard-dark main .justify-between {
+        flex-wrap: wrap;
+    }
+
+    .app-content main .overflow-x-auto,
+    .dashboard-dark main .overflow-x-auto {
+        max-width: 100%;
+        overscroll-behavior-inline: contain;
+        scrollbar-color: rgb(168 210 155 / 35%) transparent;
+        scrollbar-width: thin;
+    }
+
+    .app-content main input:not([type="checkbox"]):not([type="radio"]),
+    .app-content main select,
+    .dashboard-dark main input:not([type="checkbox"]):not([type="radio"]),
+    .dashboard-dark main select {
+        min-height: 2.75rem;
+        max-width: 100%;
+    }
+
+    .app-content main section[class*="rounded-3xl"],
+    .app-content main form[class*="rounded-3xl"] {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 399px) {
+    .app-content main .grid-cols-3,
+    .dashboard-dark main .grid-cols-3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

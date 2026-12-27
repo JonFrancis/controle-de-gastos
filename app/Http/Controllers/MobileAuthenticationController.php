@@ -13,8 +13,14 @@ use Inertia\Response;
 
 class MobileAuthenticationController extends Controller
 {
-    public function create(MobileSnapshotStatus $snapshotStatus): Response
+    public function create(MobileSnapshotStatus $snapshotStatus): Response|RedirectResponse
     {
+        $user = Auth::user();
+
+        if ($user instanceof User && $user->isMobileOwner()) {
+            return to_route('dashboard');
+        }
+
         return Inertia::render('Mobile/Login', [
             'accountsConfigured' => User::query()->whereNotNull('username')->exists(),
             'hasSnapshot' => $snapshotStatus->hasSnapshot(),
@@ -40,7 +46,13 @@ class MobileAuthenticationController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($request->routeIs('desktop.login.store') && Auth::user()?->canAccessFullWorkspace() ? 'dashboard' : 'mobile.overview'));
+        $user = Auth::user();
+        $destination = $user instanceof User
+            && ($user->isMobileOwner() || ($request->routeIs('desktop.login.store') && $user->canAccessFullWorkspace()))
+            ? 'dashboard'
+            : 'mobile.overview';
+
+        return redirect()->intended(route($destination));
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -63,4 +63,15 @@ class MobileOverviewTest extends TestCase
                 ->where('summary.ownConsumptionCents', 413438)
                 ->where('summary.outstandingCents', 0));
     }
+
+    public function test_owner_legacy_mobile_routes_open_the_full_app(): void
+    {
+        $owner = User::factory()->create([
+            'mobile_role' => User::MOBILE_ROLE_OWNER,
+        ]);
+
+        foreach (['/mobile', '/mobile/compras', '/mobile/viagens'] as $path) {
+            $this->actingAs($owner)->get($path)->assertRedirectToRoute('dashboard');
+        }
+    }
 }
