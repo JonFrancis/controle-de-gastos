@@ -34,6 +34,9 @@ class WorkspaceDeploymentBackupTest extends TestCase
         File::ensureDirectoryExists($workspaceDirectory);
         File::ensureDirectoryExists($sleepDirectory);
 
+        $composeConfiguration = File::get(base_path('docker-compose.mobile.yaml'));
+        $this->assertStringContainsString('MOBILE_WORKSPACES_DIRECTORY: /var/lib/gastos-mobile/workspaces', $composeConfiguration);
+
         $this->createDatabase($this->temporaryDirectory.'/mobile.sqlite', 'principal');
         $this->createDatabase($workspaceDirectory.'/2.sqlite', 'workspace-2');
         $this->createDatabase($workspaceDirectory.'/5.sqlite', 'workspace-5');
