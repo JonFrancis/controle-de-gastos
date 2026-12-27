@@ -92,7 +92,7 @@ export default function ApplicationSidebar({ items, isExpanded, onToggle, brandH
     );
 
     return (
-        <aside className={`app-sidebar fixed inset-y-0 left-0 ${zIndexClassName} flex w-16 flex-col border-r border-[#594c43]/15 bg-[#f1ebdf] px-2 py-5 shadow-[8px_0_28px_rgba(65,48,34,0.04)] ${desktopWidth}`}>
+        <aside className={`app-sidebar fixed inset-y-0 left-0 ${zIndexClassName} hidden w-16 flex-col border-r border-[#594c43]/15 bg-[#f1ebdf] px-2 py-5 shadow-[8px_0_28px_rgba(65,48,34,0.04)] md:flex ${desktopWidth}`}>
             <div className={`flex shrink-0 items-center justify-center gap-3 px-1 ${desktopHeaderAlignment}`}>
                 {brand}
                 <button type="button" onClick={onToggle} aria-label={isExpanded ? 'Recolher menu' : 'Expandir menu'} aria-expanded={isExpanded} aria-controls="application-primary-navigation" title={isExpanded ? 'Recolher menu' : 'Expandir menu'} className={`hidden ${toggleSize} shrink-0 place-items-center rounded-xl text-[#594c43] transition hover:bg-white/70 hover:text-[#302b24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F844D] md:grid`}>
