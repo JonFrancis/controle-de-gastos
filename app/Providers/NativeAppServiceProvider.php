@@ -23,7 +23,7 @@ class NativeAppServiceProvider implements ProvidesPhpIni
     public function phpIni(): array
     {
         return [
-            'display_errors' => '0',
+            'display_errors' => '1',
             'max_execution_time' => '0',
         ];
     }
