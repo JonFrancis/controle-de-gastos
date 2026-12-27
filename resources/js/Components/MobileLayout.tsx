@@ -1,13 +1,16 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import InstallMobileApp from './InstallMobileApp';
-import { mobileLayoutNavigationItems } from './applicationNavigation.mjs';
+
+const navigationItems = [
+    { label: 'Visão geral', href: '/mobile', icon: '⌂' },
+    { label: 'Compras', href: '/mobile/compras', icon: 'R$' },
+    { label: 'Viagens', href: '/mobile/viagens', icon: '✈' },
+];
 
 export default function MobileLayout({ children }: { children: ReactNode }) {
-    const { url, props } = usePage<{ mobileRole?: string | null }>();
+    const { url } = usePage();
     const pathname = url.split('?')[0];
-    const canAccessFullWorkspace = props.mobileRole === 'owner' || props.mobileRole === 'standalone';
-    const navigationItems = mobileLayoutNavigationItems(canAccessFullWorkspace);
 
     return <div className="dashboard-dark min-h-screen bg-[#f6f1e8] text-[#302b24]">
         <Head>
@@ -30,7 +33,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
         </header>
         <main className="mx-auto min-h-[calc(100dvh-9rem)] max-w-xl px-5 pb-28 pt-5"><div className="mb-4"><InstallMobileApp /></div>{children}</main>
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#151a15]/95 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-10px_28px_rgba(0,0,0,0.35)] backdrop-blur">
-            <div className={`mx-auto grid max-w-xl ${canAccessFullWorkspace ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
+            <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
                 {navigationItems.map((item) => {
                     const isActive = pathname === item.href;
 

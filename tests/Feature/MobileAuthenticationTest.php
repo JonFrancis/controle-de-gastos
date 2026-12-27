@@ -54,6 +54,47 @@ class MobileAuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_mobile_login_opens_the_full_app_for_the_owner(): void
+    {
+        $user = $this->createUser(User::MOBILE_ROLE_OWNER);
+
+        $response = $this->post(route('mobile.login.store'), [
+            'username' => 'login-user',
+            'password' => 'correct-password',
+            'remember' => false,
+        ]);
+
+        $response->assertRedirectToRoute('dashboard');
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_authenticated_owner_visiting_mobile_login_opens_the_full_app(): void
+    {
+        config()->set('mobile.server_mode', false);
+        $owner = $this->createUser(User::MOBILE_ROLE_OWNER);
+
+        $this->actingAs($owner)->get(route('mobile.login'))
+            ->assertRedirectToRoute('dashboard');
+    }
+
+    public function test_server_redirects_authenticated_owner_from_mobile_login_to_the_full_app(): void
+    {
+        $owner = $this->createUser(User::MOBILE_ROLE_OWNER);
+
+        $this->actingAs($owner)->get(route('mobile.login'))
+            ->assertRedirectToRoute('dashboard');
+    }
+
+    public function test_owner_can_still_log_out_through_the_mobile_endpoint(): void
+    {
+        $owner = $this->createUser(User::MOBILE_ROLE_OWNER);
+
+        $this->actingAs($owner)->post(route('mobile.logout'))
+            ->assertRedirectToRoute('mobile.login');
+
+        $this->assertGuest('web');
+    }
+
     public function test_login_does_not_remember_the_user_when_unchecked(): void
     {
         $user = $this->createUser(User::MOBILE_ROLE_PARTICIPANT);

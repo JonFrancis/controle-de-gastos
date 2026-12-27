@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     isApplicationNavigationItemActive,
-    mobileLayoutNavigationItems,
     isMobileMoreNavigationActive,
     mobilePrimaryNavigationItems,
 } from './applicationNavigation.mjs';
@@ -38,18 +37,4 @@ test('settings subroutes stay associated with the settings navigation item', () 
     assert.equal(isApplicationNavigationItemActive('/settings/mobile-access', '/settings/mobile-access'), true);
     assert.equal(isApplicationNavigationItemActive('/purchases/12/edit', '/purchases'), true);
     assert.equal(isApplicationNavigationItemActive('/analysis', '/'), false);
-});
-
-test('full workspace accounts only see the Complete shortcut in the mobile area navigation', () => {
-    assert.deepEqual(mobileLayoutNavigationItems(true), [
-        { label: 'Completo', href: '/', icon: '☷' },
-    ]);
-});
-
-test('mobile-only accounts keep their overview, purchases, and trips shortcuts', () => {
-    assert.deepEqual(mobileLayoutNavigationItems(false), [
-        { label: 'Visão geral', href: '/mobile', icon: '⌂' },
-        { label: 'Compras', href: '/mobile/compras', icon: 'R$' },
-        { label: 'Viagens', href: '/mobile/viagens', icon: '✈' },
-    ]);
 });
