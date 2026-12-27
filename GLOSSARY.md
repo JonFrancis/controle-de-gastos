@@ -4,6 +4,14 @@ Vocabulário do domínio de controle de gastos pessoais, rateios, cobranças e f
 
 ## Lançamentos e rateios
 
+**Espaço de trabalho**:
+Conjunto isolado de compras, categorias, participantes, viagens, relatórios e backups pertencente a uma conta. No servidor compartilhado, cada espaço de trabalho independente usa seu próprio banco de dados.
+_Evitar_: perfil quando os dados são separados.
+
+**Conta independente**:
+Credencial de acesso ao aplicativo compartilhado vinculada a um Espaço de trabalho próprio, sem acesso aos dados das outras contas.
+_Evitar_: participante quando a pessoa precisa de dados e acesso próprios.
+
 **Compra**:
 Um gasto identificado por data, descrição, valor total, pagador, forma de pagamento, categoria e origem.
 _Evitar_: gasto individual quando estiver falando do valor total da compra.

@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import ApplicationSidebar, { useApplicationSidebarState } from '../Components/ApplicationSidebar';
@@ -42,7 +42,7 @@ const brandColors = ['#3BD936', '#D97B36', '#5036D9', '#4F844D', '#594C43'];
 const refreshAnimationDuration = 850;
 const refreshMinimumDisplayDuration = 900;
 
-const navigation = (navigationBases: DashboardNavigationBases, month: string, view: 'calendar' | 'invoice', categoryId: number | null) => {
+const navigation = (navigationBases: DashboardNavigationBases, month: string, view: 'calendar' | 'invoice', categoryId: number | null, isOwner: boolean) => {
     const urls = dashboardNavigationUrls(navigationBases, month, view, categoryId);
     const overviewUrl = dashboardNavigationUrls(navigationBases, month, 'calendar', categoryId).overview;
 
@@ -56,11 +56,15 @@ const navigation = (navigationBases: DashboardNavigationBases, month: string, vi
         { label: 'Análise', href: urls.analysis, icon: '◎', isActive: false },
         { label: 'Exportações', href: '/exports', icon: '↗', isActive: false },
         { label: 'Configurações', href: '/settings/catalogs', icon: '⚙', isActive: false },
-        { label: 'Acesso pelo celular', href: '/settings/mobile-access', icon: '▣', isActive: false },
+        ...(isOwner ? [
+            { label: 'Acesso pelo celular', href: '/settings/mobile-access', icon: '▣', isActive: false },
+            { label: 'Contas independentes', href: '/settings/independent-accounts', icon: '◎', isActive: false },
+        ] : []),
     ];
 };
 
 export default function Dashboard({ selectedMonth, view, tab, pendingReview, pendingReviewUrl, summary, personalSummary, ownSummary, charts, personChart, recentMovements, flash, navigationBases }: Props) {
+    const { props } = usePage<{ mobileRole?: string | null }>();
     const [month, setMonth] = useState(selectedMonth);
     const [isSidebarExpanded, toggleSidebar] = useApplicationSidebarState();
     const [localCategoryId, setLocalCategoryId] = useState(charts.selectedCategoryId);
@@ -132,7 +136,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
     };
     const overviewTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId);
     const personalTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId, 'personal');
-    const sidebarItems = navigation(navigationBases, month, view, localCategoryId);
+    const sidebarItems = navigation(navigationBases, month, view, localCategoryId, props.mobileRole === 'owner');
 
     return (
         <>

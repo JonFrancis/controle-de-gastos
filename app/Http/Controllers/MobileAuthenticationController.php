@@ -47,7 +47,10 @@ class MobileAuthenticationController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::user();
-        $destination = $user instanceof User && $user->isMobileOwner() ? 'dashboard' : 'mobile.overview';
+        $destination = $user instanceof User
+            && ($user->isMobileOwner() || ($request->routeIs('desktop.login.store') && $user->canAccessFullWorkspace()))
+            ? 'dashboard'
+            : 'mobile.overview';
 
         return redirect()->intended(route($destination));
     }

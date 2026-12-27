@@ -66,25 +66,51 @@ class MobileAuthenticationTest extends TestCase
             'remember' => true,
         ]);
 
-        $response->assertRedirectToRoute('dashboard');
         $this->assertAuthenticatedAs($user, 'web');
+        $this->get('/')->assertOk();
         $this->assertDatabaseMissing('users', [
             'id' => $user->id,
             'remember_token' => null,
         ]);
     }
 
+    public function test_desktop_login_opens_the_full_app_for_an_independent_account(): void
+    {
+        $user = $this->createUser(User::MOBILE_ROLE_STANDALONE);
+
+        $this->post(route('desktop.login.store'), [
+            'username' => 'login-user',
+            'password' => 'correct-password',
+            'remember' => false,
+        ])->assertRedirectToRoute('dashboard');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->get('/')->assertOk();
+    }
+
+    public function test_mobile_login_opens_the_mobile_workspace_for_an_independent_account(): void
+    {
+        $user = $this->createUser(User::MOBILE_ROLE_STANDALONE);
+
+        $this->post(route('mobile.login.store'), [
+            'username' => 'login-user',
+            'password' => 'correct-password',
+            'remember' => false,
+        ])->assertRedirectToRoute('mobile.overview');
+
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
     public function test_mobile_login_opens_the_full_app_for_the_owner(): void
     {
         $user = $this->createUser(User::MOBILE_ROLE_OWNER);
 
-        $response = $this->post(route('mobile.login.store'), [
+        $this->post(route('mobile.login.store'), [
             'username' => 'login-user',
             'password' => 'correct-password',
             'remember' => false,
-        ]);
+        ])->assertRedirectToRoute('dashboard');
 
-        $response->assertRedirectToRoute('dashboard');
         $this->assertAuthenticatedAs($user, 'web');
     }
 
@@ -157,6 +183,7 @@ class MobileAuthenticationTest extends TestCase
             'username' => 'login-user',
             'password' => 'correct-password',
             'mobile_role' => $mobileRole,
+            'workspace_id' => 1,
             'remember_token' => null,
         ]);
     }

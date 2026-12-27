@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Services\WorkspaceDatabaseManager;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +30,11 @@ class MobileServerModeMiddleware
         }
 
         $guard = Auth::guard('web');
+        $user = $guard->user();
+
+        if (config('mobile.primary_database') && $user instanceof User && $user->workspace_id !== null) {
+            app(WorkspaceDatabaseManager::class)->switchTo((int) $user->workspace_id);
+        }
 
         if ($path === 'mobile/login') {
             if ($guard->user()?->isMobileOwner()) {
@@ -42,7 +49,7 @@ class MobileServerModeMiddleware
         }
 
         if (config('mobile.primary_database') && $path === 'desktop/login') {
-            if ($guard->user()?->isMobileOwner()) {
+            if ($user instanceof User && $user->canAccessFullWorkspace()) {
                 return redirect()->route('dashboard');
             }
 
@@ -50,15 +57,20 @@ class MobileServerModeMiddleware
         }
 
         if (config('mobile.primary_database') && $path !== 'desktop/login' && $path !== '' && ! $isMobilePath) {
-            if (! $guard->user()?->isMobileOwner()) {
+            if (! ($user instanceof User && $user->canAccessFullWorkspace())) {
                 return redirect()->route('desktop.login');
+            }
+
+            if (in_array($path, ['settings/mobile-access', 'settings/independent-accounts'], true)
+                && ! $user->isMobileOwner()) {
+                abort(403);
             }
 
             return $this->markPrivate($next($request));
         }
 
         if ($path === '') {
-            if (config('mobile.primary_database') && $guard->user()?->isMobileOwner()) {
+            if (config('mobile.primary_database') && $user instanceof User && $user->canAccessFullWorkspace()) {
                 return $this->markPrivate($next($request));
             }
 
