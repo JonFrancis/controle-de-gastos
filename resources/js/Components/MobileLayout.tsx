@@ -17,7 +17,6 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
             <meta name="theme-color" content="#151a15" />
             <meta name="apple-mobile-web-app-capable" content="yes" />
             <meta name="apple-mobile-web-app-title" content="Gastos" />
-            <link rel="manifest" href="/manifest.webmanifest" />
             <link rel="apple-touch-icon" href="/icons/mobile-app-192.png" />
         </Head>
         <header className="sticky top-0 z-20 border-b border-white/10 bg-[#151a15]/95 px-5 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur">

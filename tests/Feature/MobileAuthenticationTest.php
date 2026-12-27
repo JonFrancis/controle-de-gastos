@@ -18,6 +18,26 @@ class MobileAuthenticationTest extends TestCase
         config()->set('mobile.primary_database', true);
     }
 
+    public function test_mobile_login_includes_the_pwa_manifest_in_the_initial_html(): void
+    {
+        $this->withoutVite();
+
+        $this->get(route('mobile.login'))
+            ->assertOk()
+            ->assertSee('<link rel="manifest" href="/manifest.webmanifest" />', false);
+    }
+
+    public function test_authenticated_dashboard_includes_the_pwa_manifest_in_the_initial_html(): void
+    {
+        $this->withoutVite();
+        $owner = $this->createUser(User::MOBILE_ROLE_OWNER);
+
+        $this->actingAs($owner)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('<link rel="manifest" href="/manifest.webmanifest" />', false)
+            ->assertSee("navigator.serviceWorker.register('/mobile-sw.js'", false);
+    }
+
     public function test_mobile_login_remembers_the_participant_when_checked(): void
     {
         $user = $this->createUser(User::MOBILE_ROLE_PARTICIPANT);
