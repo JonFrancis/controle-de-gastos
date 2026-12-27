@@ -66,7 +66,7 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
     const closeMenu = () => setIsOpen(false);
 
     return <>
-        <header className="app-mobile-topbar sticky top-0 z-20 mb-4 flex min-h-[3.75rem] items-center justify-between gap-3 border-b border-[#594c43]/15 bg-[#151a15]/95 px-4 py-2 backdrop-blur md:hidden">
+        <header className="app-mobile-topbar sticky top-0 z-20 mb-4 flex min-h-[3.75rem] items-center justify-between gap-3 border-b border-[#594c43]/15 bg-[#151a15]/95 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur md:hidden">
             <Link href={brandHref} aria-label="Controle de Gastos — visão geral" className="flex min-w-0 items-center gap-2.5">
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#3BD936] text-xs font-black tracking-tight text-[#17351e]">CG</span>
                 <span className="min-w-0"><span className="block truncate text-xs font-semibold text-[#e8e5d8]">Controle de Gastos</span><span className="block truncate text-[11px] text-[#aaa392]">{currentItem?.label ?? 'Navegação'}</span></span>

@@ -20,7 +20,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
             <link rel="manifest" href="/manifest.webmanifest" />
             <link rel="apple-touch-icon" href="/icons/mobile-app-192.png" />
         </Head>
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#151a15]/95 px-5 py-3 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#151a15]/95 px-5 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur">
             <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
                 <Link href="/mobile" className="flex min-w-0 items-center gap-3" aria-label="Controle de Gastos — visão geral">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#3BD936] font-black text-[#17351e]">CG</span>
