@@ -72,7 +72,7 @@ export default function ApplicationSidebar({ items, isExpanded, onToggle, brandH
     const mainNavigation = (
         <nav id="application-primary-navigation" className="mt-8 min-h-0 flex-1 space-y-1.5 overflow-y-auto md:mt-10 md:space-y-2" aria-label="Navegação principal">
             {items.map(({ label, href, icon, isActive }) => (
-                <Link key={href} href={href} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label} className={`flex items-center justify-center gap-3 rounded-2xl px-2 py-3 text-sm transition ${desktopAlignment} ${isActive ? 'bg-[#e0edd9] font-semibold text-[#24452b] shadow-[inset_3px_0_0_#3BD936]' : 'text-[#776d60] hover:bg-white/70 hover:text-[#302b24]'}`}>
+                <Link key={href} href={href} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label} className={`flex items-center justify-center gap-3 rounded-xl border px-2 py-3 text-sm transition ${desktopAlignment} ${isActive ? 'border-[#4F844D]/20 bg-[#e0edd9] font-semibold text-[#24452b] shadow-[inset_3px_0_0_#3BD936]' : 'border-white/5 bg-[#20271f] text-[#d1d3c8] hover:bg-[#293429] hover:text-[#e8e5d8]'}`}>
                     <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-base ${isActive ? 'bg-white/75 text-[#315b37]' : 'bg-[#e9e1d4] text-[#594c43]'}`}>{icon}</span>
                     <span className={`hidden ${desktopLabelVisibility}`}>{label}</span>
                 </Link>

@@ -138,10 +138,18 @@ body {
     scrollbar-width: thin;
 }
 
-.app-content main h1 {
+.app-content main h1,
+.dashboard-dark main h1 {
     font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2rem;
     font-weight: 600;
     letter-spacing: -0.025em;
+    line-height: 1.15;
+}
+
+.app-content main header:has(h1) p,
+.dashboard-dark main header:has(h1) p {
+    display: none;
 }
 
 .app-content [class~="bg-slate-950"] { background-color: #151a15 !important; }
@@ -193,12 +201,6 @@ body {
     .app-content main .grid > *,
     .dashboard-dark main .grid > * {
         min-width: 0;
-    }
-
-    .app-content main h1,
-    .dashboard-dark main h1 {
-        font-size: clamp(1.5rem, 7vw, 1.9rem);
-        line-height: 1.15;
     }
 
     .app-content main .grid-cols-2,
