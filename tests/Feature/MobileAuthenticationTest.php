@@ -24,7 +24,7 @@ class MobileAuthenticationTest extends TestCase
 
         $this->get(route('mobile.login'))
             ->assertOk()
-            ->assertSee('<link rel="manifest" href="/manifest.webmanifest" />', false);
+            ->assertSee('<link rel="manifest" href="/manifest.webmanifest?v=20261227" />', false);
     }
 
     public function test_authenticated_dashboard_includes_the_pwa_manifest_in_the_initial_html(): void
@@ -34,7 +34,7 @@ class MobileAuthenticationTest extends TestCase
 
         $this->actingAs($owner)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('<link rel="manifest" href="/manifest.webmanifest" />', false)
+            ->assertSee('<link rel="manifest" href="/manifest.webmanifest?v=20261227" />', false)
             ->assertSee("navigator.serviceWorker.register('/mobile-sw.js'", false);
     }
 
