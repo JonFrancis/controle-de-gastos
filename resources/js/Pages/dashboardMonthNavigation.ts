@@ -31,6 +31,19 @@ export type DashboardNavigationBases = {
     purchaseCreate: string;
 };
 
+export type DashboardQuickAction = {
+    label: string;
+    href: string;
+    kind: 'purchase' | 'receipt';
+};
+
+export function dashboardQuickActions(urls: Pick<DashboardNavigationUrls, 'purchaseCreate' | 'receipt'>): DashboardQuickAction[] {
+    return [
+        { label: 'Nova compra', href: urls.purchaseCreate, kind: 'purchase' },
+        { label: 'Registrar recebimento', href: urls.receipt, kind: 'receipt' },
+    ];
+}
+
 export function dashboardCategoryIdForResponse(localCategoryId: number | null, responseCategoryId: number | null, preserveLocalSelection: boolean): number | null {
     return preserveLocalSelection && responseCategoryId === null ? localCategoryId : responseCategoryId;
 }
