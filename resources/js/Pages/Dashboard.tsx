@@ -175,8 +175,11 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                                         event.currentTarget.querySelector('summary')?.focus();
                                     }
                                 }}>
-                                    <summary className="grid h-12 w-12 cursor-pointer list-none place-items-center rounded-2xl bg-[#3BD936] text-2xl font-semibold text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.19)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_22px_rgba(59,217,54,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F844D] [&::-webkit-details-marker]:hidden">
-                                        <span aria-hidden="true">+</span>
+                                    <summary className="grid h-10 w-10 shrink-0 cursor-pointer list-none place-items-center rounded-2xl bg-[#3BD936] text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.19)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_22px_rgba(59,217,54,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F844D] [&::-webkit-details-marker]:hidden">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true" className="h-5 w-5">
+                                            <path d="M12 5v14" />
+                                            <path d="M5 12h14" />
+                                        </svg>
                                         <span className="sr-only">Adicionar compra ou recebimento</span>
                                     </summary>
                                     <div className="absolute right-0 z-30 mt-2 grid min-w-56 gap-1 rounded-2xl border border-[#594c43]/15 bg-[#fffdf8] p-2 shadow-[0_14px_32px_rgba(48,43,36,0.2)]">
