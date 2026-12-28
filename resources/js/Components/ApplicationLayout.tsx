@@ -9,11 +9,11 @@ const navigationItems = [
     { label: 'Compras', href: '/purchases', icon: 'R$' },
     { label: 'Parcelamentos', href: '/installments', icon: '∑' },
     { label: 'Recorrentes', href: '/recurrences', icon: '↻' },
-    { label: 'Viagens', href: '/trips', icon: '✈' },
+    { label: 'Viagens', href: '/trips', icon: 'travel' },
     { label: 'Saldos', href: '/balances', icon: '±' },
     { label: 'Análise', href: '/analysis', icon: '◎' },
     { label: 'Exportações', href: '/exports', icon: '↗' },
-    { label: 'Configurações', href: '/settings/catalogs', icon: '⚙' },
+    { label: 'Configurações', href: '/settings/catalogs', icon: 'settings' },
     { label: 'Acesso pelo celular', href: '/settings/mobile-access', icon: '▣' },
 ];
 

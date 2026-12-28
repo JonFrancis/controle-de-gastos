@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import ApplicationNavigationIcon from './ApplicationNavigationIcon';
 import type { ApplicationNavigationItem } from './applicationNavigation.mjs';
 import { isMobileMoreNavigationActive, mobilePrimaryNavigationItems } from './applicationNavigation.mjs';
 
@@ -74,7 +75,7 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
                         aria-current={item.isActive ? 'page' : undefined}
                         className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] leading-tight transition ${item.isActive ? 'bg-[#293429] font-semibold text-[#a8d29b]' : 'text-[#aaa392] hover:bg-white/5 hover:text-[#e8e5d8]'}`}
                     >
-                        <span aria-hidden="true" className="text-base leading-5">{item.icon}</span>
+                        <span aria-hidden="true" className="text-base leading-5"><ApplicationNavigationIcon name={item.icon} /></span>
                         <span className="max-w-full text-center leading-[1.05] whitespace-normal">{item.label}</span>
                     </Link>
                 ))}
@@ -118,7 +119,7 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
                         aria-current={item.isActive ? 'page' : undefined}
                         className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${item.isActive ? 'bg-[#293429] font-semibold text-[#a8d29b] shadow-[inset_3px_0_0_#3BD936]' : 'text-[#d1d3c8] hover:bg-white/5 hover:text-[#e8e5d8]'}`}
                     >
-                        <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm ${item.isActive ? 'bg-[#20271f] text-[#a8d29b]' : 'bg-white/5 text-[#aaa392]'}`}>{item.icon}</span>
+                        <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm ${item.isActive ? 'bg-[#20271f] text-[#a8d29b]' : 'bg-white/5 text-[#aaa392]'}`}><ApplicationNavigationIcon name={item.icon} /></span>
                         <span>{item.label}</span>
                     </Link>)}
                 </nav>

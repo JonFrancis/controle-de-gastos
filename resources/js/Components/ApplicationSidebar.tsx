@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import ApplicationNavigationIcon from './ApplicationNavigationIcon';
 
 const sidebarPreferenceKey = 'controle-de-gastos.sidebar-expanded';
 
@@ -73,7 +74,7 @@ export default function ApplicationSidebar({ items, isExpanded, onToggle, brandH
         <nav id="application-primary-navigation" className="mt-8 min-h-0 flex-1 space-y-1.5 overflow-y-auto md:mt-10 md:space-y-2" aria-label="Navegação principal">
             {items.map(({ label, href, icon, isActive }) => (
                 <Link key={href} href={href} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label} className={`flex items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm transition ${desktopAlignment} ${isActive ? 'bg-[#e0edd9] font-semibold text-[#24452b] shadow-[inset_3px_0_0_#3BD936]' : 'text-[#776d60] hover:bg-white/70 hover:text-[#302b24]'}`}>
-                    <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-base ${isActive ? 'bg-white/75 text-[#315b37]' : 'text-[#594c43]'}`}>{icon}</span>
+                    <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-base ${isActive ? 'bg-white/75 text-[#315b37]' : 'text-[#594c43]'}`}><ApplicationNavigationIcon name={icon} /></span>
                     <span className={`hidden ${desktopLabelVisibility}`}>{label}</span>
                 </Link>
             ))}
