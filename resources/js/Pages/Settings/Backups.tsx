@@ -36,7 +36,7 @@ export default function Backups({ settings, backups, flash }: Props) {
         <main className="min-h-screen bg-slate-950 px-5 py-6 text-white sm:px-8 lg:px-12 lg:py-10">
             <div className="mx-auto max-w-5xl">
                 <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/settings/catalogs" className="text-sm text-emerald-300">← Cadastros</Link><Link href="/history" className="text-sm font-semibold text-emerald-300">Ver histórico →</Link></div>
-                <header className="mt-6"><p className="text-sm font-medium text-emerald-300">Configurações</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Backup e restauração</h1><p className="mt-2 text-sm text-slate-400">Proteja o banco local e recupere uma cópia validada sem perder o estado anterior.</p></header>
+                <header className="mt-6"><h1 className="mt-1 text-3xl font-bold tracking-tight">Backup e restauração</h1></header>
                 {flash?.success && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">{flash.success}</p>}
                 {(settingsForm.errors.backup_path || restoreForm.errors.backup || restoreForm.errors.confirmation) && <p role="alert" className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{settingsForm.errors.backup_path ?? restoreForm.errors.backup ?? restoreForm.errors.confirmation}</p>}
                 <div className="mt-8 grid gap-5 lg:grid-cols-2">

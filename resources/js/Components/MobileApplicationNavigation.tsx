@@ -13,7 +13,6 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
     const openerRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLElement>(null);
     const primaryItems = mobilePrimaryNavigationItems(items);
-    const currentItem = items.find((item) => item.isActive);
     const isMoreActive = isMobileMoreNavigationActive(items);
 
     useEffect(() => {
@@ -66,24 +65,6 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
     const closeMenu = () => setIsOpen(false);
 
     return <>
-        <header className="app-mobile-topbar sticky top-0 z-20 mb-4 flex min-h-[3.75rem] items-center justify-between gap-3 border-b border-[#594c43]/15 bg-[#151a15]/95 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur md:hidden">
-            <Link href={brandHref} aria-label="Controle de Gastos — visão geral" className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#3BD936] text-xs font-black tracking-tight text-[#17351e]">CG</span>
-                <span className="min-w-0"><span className="block truncate text-xs font-semibold text-[#e8e5d8]">Controle de Gastos</span><span className="block truncate text-[11px] text-[#aaa392]">{currentItem?.label ?? 'Navegação'}</span></span>
-            </Link>
-            <button
-                ref={openerRef}
-                type="button"
-                aria-label="Abrir menu"
-                aria-expanded={isOpen}
-                aria-controls="mobile-application-navigation"
-                onClick={() => setIsOpen(true)}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-[#e8e5d8] transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3BD936]"
-            >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="h-5 w-5"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-            </button>
-        </header>
-
         <nav aria-label="Navegação principal para celular" className="app-mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#151a15]/95 px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] shadow-[0_-10px_28px_rgba(0,0,0,0.35)] backdrop-blur md:hidden">
             <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
                 {primaryItems.map((item) => (
@@ -98,6 +79,7 @@ export default function MobileApplicationNavigation({ items, brandHref = '/' }: 
                     </Link>
                 ))}
                 <button
+                    ref={openerRef}
                     type="button"
                     aria-label="Mais opções de navegação"
                     aria-expanded={isOpen}

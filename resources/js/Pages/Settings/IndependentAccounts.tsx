@@ -35,9 +35,9 @@ export default function IndependentAccounts({ accounts, flash }: Props) {
             <div className="mx-auto max-w-4xl">
                 <Link href="/settings/catalogs" className="text-sm font-semibold text-[#4F844D]">← Configurações</Link>
                 <header className="mt-6">
-                    <p className="text-sm font-medium text-[#4F844D]">Acesso de outra pessoa</p>
+
                     <h1 className="mt-1 text-3xl font-bold tracking-tight">Contas independentes</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-[#766b5d]">Cada conta terá compras, categorias, viagens, relatórios e backups próprios. A pessoa entra com o mesmo login no computador e no celular.</p>
+
                 </header>
 
                 {flash?.success && <p role="status" className="mt-5 rounded-2xl border border-[#4F844D]/20 bg-[#e6efdf] px-4 py-3 text-sm leading-6 text-[#315b37]">{flash.success}</p>}

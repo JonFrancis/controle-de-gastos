@@ -123,9 +123,9 @@ export default function PurchasesIndex({ monthLabel, selectedMonth, view, monthT
 
                     <header className="mt-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
                         <div>
-                            <p className="text-sm font-medium text-emerald-300">Consulta de lançamentos</p>
+
                             <h1 className="mt-1 text-3xl font-bold tracking-tight">{view === 'invoice' ? 'Faturas' : 'Movimentações'}</h1>
-                            <p className="mt-2 text-sm text-slate-400">{view === 'invoice' ? 'Cartões pelo vencimento e despesas sem cartão pelo mês da transação.' : 'Consulte lançamentos que não possuem uma fatura, pelo mês-calendário.'}</p>
+
                         </div>
                         <div className="flex flex-wrap items-center gap-2" aria-busy={processing}>
                             <label htmlFor="purchases-month" className="text-sm text-slate-400">{view === 'invoice' ? 'Fechamento de' : 'Mês-calendário'}</label>

@@ -53,7 +53,7 @@ export default function MobileAccess({ owner, participantAccount, participants, 
         <main className="min-h-screen bg-[#f6f1e8] px-5 py-6 text-[#302b24] sm:px-8 lg:px-12 lg:py-10">
             <div className="mx-auto max-w-4xl">
                 <Link href="/settings/catalogs" className="text-sm font-semibold text-[#4F844D]">← Configurações</Link>
-                <header className="mt-6"><p className="text-sm font-medium text-[#4F844D]">Acesso remoto</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Acesso pelo celular</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#766b5d]">Crie os dois logins e vincule a conta da Suzy ao cadastro dela. O celular terá as abas Visão geral e Compras, somente para consulta.</p></header>
+                <header className="mt-6"><h1 className="mt-1 text-3xl font-bold tracking-tight">Acesso pelo celular</h1></header>
                 {flash?.success && <p role="status" className="mt-5 rounded-2xl border border-[#4F844D]/20 bg-[#e6efdf] px-4 py-3 text-sm leading-6 text-[#315b37]">{flash.success}</p>}
                 {flash?.warning && <p role="alert" className="mt-5 rounded-2xl border border-[#d97b36]/20 bg-[#fff8ed] px-4 py-3 text-sm leading-6 text-[#76502e]">{flash.warning}</p>}
                 {requestError && <p role="alert" className="mt-5 rounded-2xl border border-rose-600/20 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">{requestError}</p>}

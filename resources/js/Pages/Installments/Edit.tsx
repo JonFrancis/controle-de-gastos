@@ -79,10 +79,12 @@ export default function InstallmentsEdit({ installment, schedulePreview, partici
             <div className="mx-auto max-w-4xl">
                 <Link href="/installments" className="text-sm text-emerald-300">← Voltar para parcelamentos</Link>
                 <header className="mt-6">
-                    <p className="text-sm font-medium text-emerald-300">Primeira parcela · edição completa</p>
                     <h1 className="mt-1 text-3xl font-bold tracking-tight">Editar parcelamento</h1>
-                    <p className="mt-2 text-sm text-slate-400">A regra abaixo será propagada para todas as ocorrências ativas, inclusive históricas. Ajustes pontuais de parcelas posteriores continuam independentes.</p>
                 </header>
+                <div role="note" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-4 text-sm text-slate-300">
+                    <p className="font-semibold text-emerald-200">Primeira parcela · edição completa</p>
+                    <p className="mt-1">A regra abaixo será propagada para todas as ocorrências ativas, inclusive históricas. Ajustes pontuais de parcelas posteriores continuam independentes.</p>
+                </div>
                 <form onSubmit={submit} className="mt-8 space-y-6 rounded-3xl border border-white/10 bg-slate-900/70 p-6">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <Field label="Data inicial"><input required type="date" value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} className={inputClass} />{form.errors.start_date && <Error text={form.errors.start_date} />}</Field>

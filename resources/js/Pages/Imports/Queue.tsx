@@ -11,10 +11,9 @@ export default function Queue({ pendingReview, imports }: Props) {
                 <div className="mx-auto max-w-4xl">
                     <Link href="/" className="text-sm text-emerald-300">← Voltar para visão geral</Link>
                     <header className="mt-8">
-                        <p className="text-sm font-medium text-emerald-300">Importações</p>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight">Fila de revisão</h1>
-                        <p className="mt-2 text-sm text-slate-400">{pendingReview} item(ns) aguardando revisão em {imports.length} importação(ões).</p>
                     </header>
+                    <p role="status" className="mt-4 text-sm text-slate-400">{pendingReview} item(ns) aguardando revisão em {imports.length} importação(ões).</p>
                     <section className="mt-8 space-y-4">
                         {imports.map((importData) => (
                             <article key={importData.id} className="flex flex-col justify-between gap-4 rounded-3xl border border-white/10 bg-slate-900/70 p-5 sm:flex-row sm:items-center">

@@ -148,11 +148,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                 <main className={`min-h-screen pl-0 pb-24 sm:pb-28 md:pb-0 ${isSidebarExpanded ? 'md:pl-64' : 'md:pl-20'}`}>
                     <div className="mx-auto max-w-[1480px] px-5 py-4 sm:px-8 md:py-6 lg:px-10 lg:py-8">
                         <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4F844D]">{tab === 'personal' ? 'Visão pessoal' : view === 'invoice' ? 'Faturas' : 'Seu dinheiro em perspectiva'}</p>
-                                <h1 className="mt-1 font-serif text-4xl font-semibold tracking-tight text-[#263b2b]">{tab === 'personal' ? 'Gastos pessoais' : view === 'invoice' ? 'O que precisa ser pago' : 'Olá!'}</h1>
-                                <p className="mt-1 text-sm text-[#766b5d]">{tab === 'personal' ? 'Acompanhe seus gastos, o salário restante e suas compras pela fatura com vencimento no mês selecionado.' : view === 'invoice' ? 'Cartões pelo vencimento; débito, Pix e dinheiro pelo mês da transação.' : `Aqui está o resumo das suas finanças em ${formatMonth(month)}.`}</p>
-                            </div>
+                            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#263b2b]">{tab === 'personal' ? 'Gastos pessoais' : view === 'invoice' ? 'Faturas' : 'Visão geral'}</h1>
                             <div className="flex flex-wrap items-center gap-3" aria-busy={monthRequestPending || refreshPending}>
                                 <label htmlFor="dashboard-month" className="sr-only">{tab === 'personal' || view === 'invoice' ? 'Mês de vencimento' : 'Mês'}</label>
                                 <input id="dashboard-month" type="month" name="month" value={month} onChange={handleMonthChange} disabled={monthRequestPending || refreshPending} className="rounded-2xl border border-[#594c43]/15 bg-[#fffdf8] px-3 py-2.5 text-sm text-[#302b24] shadow-sm disabled:cursor-wait disabled:opacity-60" />
@@ -206,7 +202,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
 function RecentMovements({ rows, purchasesUrl }: { rows: RecentMovement[]; purchasesUrl: string }) {
     return <section className="mt-5 overflow-hidden rounded-[1.75rem] border border-[#594c43]/10 bg-[#fffdf8] shadow-[0_12px_30px_rgba(65,48,34,0.05)]">
         <div className="flex flex-col justify-between gap-3 border-b border-[#594c43]/10 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
-            <div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Movimentações recentes</h2><p className="mt-1 text-sm text-[#8b8072]">Compras e recebimentos deste mês</p></div>
+            <h2 className="font-serif text-xl font-semibold text-[#302b24]">Movimentações recentes</h2>
             <Link href={purchasesUrl} className="text-sm font-semibold text-[#4F844D] hover:text-[#315b37]">Ver compras →</Link>
         </div>
         {rows.length === 0 ? <p className="px-5 py-10 text-center text-sm text-[#8b8072]">Nenhuma movimentação neste mês.</p> : <>
@@ -292,7 +288,7 @@ function PaymentMethodChart({ rows }: { rows: ChartRow[] }) {
     const chartBackground = rows.length > 0 ? `conic-gradient(${segments.join(', ')})` : '#e9e1d4';
 
     return <section className="rounded-[1.75rem] border border-[#594c43]/10 bg-[#fffdf8] p-5 shadow-[0_12px_30px_rgba(65,48,34,0.05)] sm:p-6">
-        <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2><p className="mt-1 text-sm text-[#8b8072]">Faturas que vencem no mês e despesas pagas no mês</p></div><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f1e8db] text-lg text-[#594c43]">◉</span></div>
+        <div className="flex items-start justify-between gap-3"><h2 className="min-w-0 font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f1e8db] text-lg text-[#594c43]">◉</span></div>
         {rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-8 text-center text-sm text-[#8b8072]">Ainda não há lançamentos válidos neste mês.</p> : <div className="mt-6 grid gap-6 md:grid-cols-[minmax(160px,0.7fr)_minmax(0,1.3fr)] md:items-center">
             <div className="mx-auto grid h-44 w-44 place-items-center rounded-full p-3" style={{ background: chartBackground }} role="img" aria-label={`Distribuição de gastos por forma de pagamento: ${rows.map((row) => `${row.name}, ${formatMoney(row.amountCents)}`).join('; ')}`}>
                 <div className="grid h-full w-full place-items-center rounded-full border border-[#594c43]/10 bg-[#fffdf8] text-center shadow-inner"><div><p className="text-[11px] text-[#8b8072]">Total a pagar</p><p className="mt-1 font-serif text-xl font-semibold text-[#302b24]">{formatMoney(total)}</p></div></div>
@@ -315,7 +311,7 @@ function ParticipantChart({ chart, balancesUrl }: { chart: PersonChartData; bala
 
     return <section className="rounded-[1.75rem] border border-[#594c43]/10 bg-[#fffdf8] p-5 shadow-[0_12px_30px_rgba(65,48,34,0.05)] sm:p-6" id="pessoas">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div><h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por pessoa</h2><p className="mt-1 text-sm text-[#8b8072]">Veja o total atribuído ou o saldo após recebimentos.</p></div>
+            <h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por pessoa</h2>
             <Link href={balancesUrl} className="text-sm font-semibold text-[#4F844D]">Ver detalhes →</Link>
         </div>
         <div className="mt-5 inline-flex rounded-xl bg-[#eee7db] p-1" role="tablist" aria-label="Visualização por pessoa">
