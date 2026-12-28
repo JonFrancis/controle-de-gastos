@@ -4,7 +4,7 @@ import type { ChangeEvent } from 'react';
 import ApplicationSidebar, { useApplicationSidebarState } from '../Components/ApplicationSidebar';
 import MobileApplicationNavigation from '../Components/MobileApplicationNavigation';
 import { createRecoverableNavigationHandler } from './recoverableNavigationFailure';
-import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, visitDashboardMonth, type DashboardNavigationBases } from './dashboardMonthNavigation';
+import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, dashboardQuickActions, visitDashboardMonth, type DashboardNavigationBases } from './dashboardMonthNavigation';
 
 type Props = {
     selectedMonth: string;
@@ -137,6 +137,7 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
     const overviewTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId);
     const personalTabUrl = dashboardMonthUrl(navigationBases.overview, month, view, localCategoryId, 'personal');
     const sidebarItems = navigation(navigationBases, month, view, localCategoryId, props.mobileRole === 'owner');
+    const quickActions = dashboardQuickActions(localNavigationUrls);
 
     return (
         <>
@@ -162,8 +163,31 @@ export default function Dashboard({ selectedMonth, view, tab, pendingReview, pen
                                 {refreshPending && <span className="sr-only" role="status" aria-live="polite">Atualizando visão geral</span>}
                                 {refreshFailed && !refreshPending && <span role="alert" className="text-xs text-[#a44e24]">Não foi possível atualizar.</span>}
                                 {monthRequestFailed && !monthRequestPending && <span role="alert" className="flex items-center gap-2 text-xs text-[#a44e24]">Não foi possível atualizar. <button type="button" onClick={() => requestMonth(month)} className="font-semibold underline underline-offset-2">Tentar novamente</button></span>}
-                                <Link href={localNavigationUrls.purchaseCreate} className="rounded-2xl bg-[#3BD936] px-4 py-3 text-sm font-bold text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.19)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_22px_rgba(59,217,54,0.25)]">＋ Nova compra</Link>
-                                <Link href={localNavigationUrls.receipt} className="rounded-2xl border border-[#D97B36]/35 bg-[#fff9f2] px-4 py-3 text-sm font-semibold text-[#96501f] transition hover:bg-[#f8e8d7]">＋ Registrar recebimento</Link>
+                                <details className="relative" onBlur={(event) => {
+                                    const nextFocusTarget = event.relatedTarget;
+                                    if (!(nextFocusTarget instanceof Node) || !event.currentTarget.contains(nextFocusTarget)) {
+                                        event.currentTarget.open = false;
+                                    }
+                                }} onKeyDown={(event) => {
+                                    if (event.key === 'Escape') {
+                                        event.preventDefault();
+                                        event.currentTarget.open = false;
+                                        event.currentTarget.querySelector('summary')?.focus();
+                                    }
+                                }}>
+                                    <summary className="grid h-12 w-12 cursor-pointer list-none place-items-center rounded-2xl bg-[#3BD936] text-2xl font-semibold text-[#17351e] shadow-[0_8px_18px_rgba(59,217,54,0.19)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_22px_rgba(59,217,54,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F844D] [&::-webkit-details-marker]:hidden">
+                                        <span aria-hidden="true">+</span>
+                                        <span className="sr-only">Adicionar compra ou recebimento</span>
+                                    </summary>
+                                    <div className="absolute right-0 z-30 mt-2 grid min-w-56 gap-1 rounded-2xl border border-[#594c43]/15 bg-[#fffdf8] p-2 shadow-[0_14px_32px_rgba(48,43,36,0.2)]">
+                                        {quickActions.map((action) => <Link key={action.kind} href={action.href} onClick={(event) => {
+                                            const menu = event.currentTarget.closest('details');
+                                            if (menu) menu.open = false;
+                                        }} className={`rounded-xl px-4 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F844D] ${action.kind === 'purchase' ? 'text-[#24452b] hover:bg-[#e6efdf]' : 'text-[#96501f] hover:bg-[#f8e8d7]'}`}>
+                                            {action.label}
+                                        </Link>)}
+                                    </div>
+                                </details>
                             </div>
                         </header>
 
@@ -288,7 +312,7 @@ function PaymentMethodChart({ rows }: { rows: ChartRow[] }) {
     const chartBackground = rows.length > 0 ? `conic-gradient(${segments.join(', ')})` : '#e9e1d4';
 
     return <section className="rounded-[1.75rem] border border-[#594c43]/10 bg-[#fffdf8] p-5 shadow-[0_12px_30px_rgba(65,48,34,0.05)] sm:p-6">
-        <div className="flex items-start justify-between gap-3"><h2 className="min-w-0 font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f1e8db] text-lg text-[#594c43]">◉</span></div>
+        <h2 className="font-serif text-xl font-semibold text-[#302b24]">Gastos por forma de pagamento</h2>
         {rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#594c43]/20 px-5 py-8 text-center text-sm text-[#8b8072]">Ainda não há lançamentos válidos neste mês.</p> : <div className="mt-6 grid gap-6 md:grid-cols-[minmax(160px,0.7fr)_minmax(0,1.3fr)] md:items-center">
             <div className="mx-auto grid h-44 w-44 place-items-center rounded-full p-3" style={{ background: chartBackground }} role="img" aria-label={`Distribuição de gastos por forma de pagamento: ${rows.map((row) => `${row.name}, ${formatMoney(row.amountCents)}`).join('; ')}`}>
                 <div className="grid h-full w-full place-items-center rounded-full border border-[#594c43]/10 bg-[#fffdf8] text-center shadow-inner"><div><p className="text-[11px] text-[#8b8072]">Total a pagar</p><p className="mt-1 font-serif text-xl font-semibold text-[#302b24]">{formatMoney(total)}</p></div></div>

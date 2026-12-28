@@ -22,11 +22,9 @@ export default function ApplicationLayout({ children }: { children: ReactNode })
     const pathname = url.split('?')[0];
     const [isSidebarExpanded, toggleSidebar] = useApplicationSidebarState();
     const isOwner = props.mobileRole === 'owner';
-    const canAccessFullWorkspace = isOwner || props.mobileRole === 'standalone';
     const visibleNavigationItems = [
         ...navigationItems.filter((item) => item.href !== '/settings/mobile-access' || isOwner),
         ...(isOwner ? [{ label: 'Contas independentes', href: '/settings/independent-accounts', icon: '◎' }] : []),
-        ...(canAccessFullWorkspace ? [{ label: 'Voltar à área móvel', href: '/mobile', icon: '▣' }] : []),
     ];
     const sidebarItems = visibleNavigationItems.map((item) => ({
         ...item,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRecoverableNavigationHandler } from './recoverableNavigationFailure.ts';
-import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, visitDashboardMonth } from './dashboardMonthNavigation.ts';
+import { dashboardCategoryIdForResponse, dashboardMonthUrl, dashboardNavigationUrls, dashboardQuickActions, visitDashboardMonth } from './dashboardMonthNavigation.ts';
 
 const bases = {
     overview: '/dashboard',
@@ -17,6 +17,13 @@ test('builds a replaceable Dashboard query with the active view and category', (
         dashboardMonthUrl(bases.overview, '2026-11', 'calendar', 7),
         '/dashboard?month=2026-11&view=invoice&category=7',
     );
+});
+
+test('offers purchase and receipt links from the Dashboard quick-add action', () => {
+    assert.deepEqual(dashboardQuickActions({ purchaseCreate: '/purchases/create', receipt: '/receipts/create?month=2026-11' }), [
+        { label: 'Nova compra', href: '/purchases/create', kind: 'purchase' },
+        { label: 'Registrar recebimento', href: '/receipts/create?month=2026-11', kind: 'receipt' },
+    ]);
 });
 
 test('does not add a category to invoice queries', () => {
