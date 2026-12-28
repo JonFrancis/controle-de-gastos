@@ -56,9 +56,9 @@ export default function Balances({ selectedMonth, view, summary, participants, r
                     <Link href={navigationUrls.overview} className="text-sm text-emerald-300">← Voltar para visão geral</Link>
                     <header className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
-                            <p className="text-sm font-medium text-emerald-300">Fechamento financeiro</p>
+
                             <h1 className="mt-1 text-3xl font-bold tracking-tight">Saldos, recebimentos e créditos</h1>
-                            <p className="mt-2 text-sm text-slate-400">Consulte o que foi consumido, pago por terceiros e o que ainda precisa ser compensado.</p>
+
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <Link href={navigationUrls.receipt} className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950">Registrar recebimento</Link>

@@ -21,11 +21,10 @@ export default function CreateReceipt({ selectedMonth, participants }: Props) {
                 <div className="mx-auto max-w-3xl">
                     <Link href={`/balances?month=${selectedMonth}`} className="text-sm text-emerald-300">← Voltar para saldos</Link>
                     <header className="mt-6">
-                        <p className="text-sm font-medium text-emerald-300">Saldos e recebimentos</p>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight">Registrar recebimento</h1>
-                        <p className="mt-2 text-sm text-slate-400">O sistema aplica automaticamente o valor aos saldos mais antigos da pessoa selecionada.</p>
                     </header>
                     <form onSubmit={submit} className="mt-8 rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+                        <p className="mb-5 text-sm text-slate-400">O sistema aplica automaticamente o valor aos saldos mais antigos da pessoa selecionada.</p>
                         <div className="flex flex-col gap-4">
                             <Field label="Pessoa">
                                 <select required value={form.data.participant_id} onChange={(event) => form.setData('participant_id', event.target.value)} className={selectClass}>
